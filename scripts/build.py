@@ -28,7 +28,10 @@ WEIGHTS = {
     100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium",
     600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black",
 }
-WIDTHS = {75: "Condensed", 87.5: "SemiCondensed", 100: "Normal"}
+WIDTHS = {
+    50: "UltraCondensed", 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed", 100: "Normal",
+    112.5: "SemiExpanded", 125: "Expanded", 150: "ExtraExpanded",
+}
 
 
 def fontmake(*args: str) -> None:
@@ -76,7 +79,7 @@ def add_stat(font: TTFont, italic: bool) -> None:
     buildStatTable(font, axes, elidedFallbackName="Regular", macNames=False)
 
 
-WIDTH_CLASSES = {3: 75, 4: 87.5, 5: 100}
+WIDTH_CLASSES = {1: 50, 2: 62.5, 3: 75, 4: 87.5, 5: 100, 6: 112.5, 7: 125, 8: 150}
 
 
 def add_static_stat(font: TTFont) -> None:

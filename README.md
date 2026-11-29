@@ -5,7 +5,7 @@ Bad is a geometric sans by Michael Wallner, an interpretation of Metropolis.
 ## Axes
 
 - `wght` 100 to 900, Thin to Black
-- `wdth` 75 to 100, Condensed to Normal, with named SemiCondensed (87.5) and Condensed (75) styles
+- `wdth` 50 to 150, UltraCondensed to ExtraExpanded, with named styles at every OS/2 width class (50, 62.5, 75, 87.5, 100, 112.5, 125, 150), which are also the CSS `font-stretch` keywords
 
 Upright and italic are separate variable fonts, linked through the STAT table.
 
@@ -26,9 +26,17 @@ uv run scripts/build.py            # variable fonts + woff2
 uv run scripts/build.py --static   # also the static instances
 ```
 
-## Condensed masters
+## Stylistic sets
 
-The condensed masters were generated from the normal ones with `scripts/derive_width.py`. Vertical stems and overall width hit set targets, and all vertical metrics and horizontal stems stay as they were. Rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open. They are a starting point. Edit them in Glyphs like any other master. Running the script again with `--replace` throws those edits away.
+- `ss01` the other a: single-story in the upright, double-story in the italic
+- `ss02` alternate W
+- `ss03` alternate B and G
+- `ss04` A without crossbar
+- `zero` slashed zero (upright only)
+
+## Width masters
+
+The masters at width 50, 75 and 150 were generated from the normal ones with `scripts/derive_width.py`. Vertical stems and overall width hit set targets, and all vertical metrics and horizontal stems stay as they were. Condensed rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open. They are a starting point. Edit them in Glyphs like any other master. Running the script again with `--replace` throws those edits away.
 
 ## License
 

@@ -1,28 +1,27 @@
-"""Derive condensed masters from the normal-width masters of a Glyphs source.
+"""Derive width masters from the normal-width masters of a Glyphs source.
 
     uv run scripts/derive_width.py sources/Bad.glyphs sources/Bad-Italic.glyphs
 
-For every normal master this adds a condensed master at the same weight, plus
-SemiCondensed and Condensed instances. Plain horizontal scaling would thin the
-vertical stems and leave the horizontals alone, so each condensed glyph mixes
-two interpolations of the existing masters:
+For every normal master this adds one master per entry in MASTER_WIDTHS at the
+same weight, plus a named instance for every width in INSTANCE_WIDTHS. Plain
+horizontal scaling would change the vertical stems and leave the horizontals
+alone, so each derived glyph mixes two interpolations of the existing masters:
 
-- x coordinates come from a heavier (or lighter) weight, then get scaled down,
-  chosen so that after scaling both the vertical stems and the overall width
-  hit their targets
+- x coordinates come from a heavier weight scaled down (condensed) or a lighter
+  weight scaled up (expanded), chosen so that after scaling both the vertical
+  stems and the overall width hit their targets
 - y coordinates come from the master's own weight, so horizontal stems and all
   vertical metrics stay untouched
 
 Italic masters are deslanted before the mix and slanted back afterwards, so the
-slant angle survives. Afterwards each condensed outline gets two clean-ups:
-smooth nodes whose tangent the mix bent get their handles realigned, and
-handles at curve extremes grow by CURVE_TENSION so rounds get straighter sides.
-Dense glyphs listed in GLYPH_WIDTH_RATIO condense less, so their counters stay
-open.
+slant angle survives. Afterwards each derived outline gets two clean-ups:
+smooth nodes whose tangent the mix bent get their handles realigned, and in
+condensed masters handles at curve extremes grow (see curve_tension) so rounds
+get straighter sides. DENSE_GLYPHS condense less, so their counters stay open.
 
-This is a starting point for the condensed design, not the finished thing. Look
-at it by eye and edit it in Glyphs. Running it again only works with --replace,
-which throws away the condensed masters, including any manual edits to them.
+This is a starting point for the width design, not the finished thing. Look at
+it by eye and edit it in Glyphs. Running it again only works with --replace,
+which throws away the derived masters, including any manual edits to them.
 """
 
 import argparse
@@ -36,25 +35,39 @@ import glyphsLib
 from glyphsLib.classes import GSFont, GSFontMaster, GSInstance, GSLayer
 from glyphsLib.types import Point
 
-CONDENSED = 75
-SEMICONDENSED = 87.5
 NORMAL = 100
 
-WIDTH_RATIO = 0.78
-"""Average lowercase advance of a condensed master relative to its normal master."""
+MASTER_WIDTHS = {50: 0.55, 75: 0.78, 150: 1.45}
+"""wdth of each derived master -> its average lowercase advance relative to normal."""
 
-CURVE_TENSION = 1.12
-"""Handle lengths at curve extremes grow by this factor, so condensed rounds get
-straighter sides instead of reading as squeezed ovals."""
+INSTANCE_WIDTHS = {
+    50: "UltraCondensed", 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed",
+    112.5: "SemiExpanded", 125: "Expanded", 150: "ExtraExpanded",
+}
+"""Named widths: the OS/2 width classes, which are also the CSS font-stretch keywords."""
 
-GLYPH_WIDTH_RATIO = {name: 0.86 for name in ("percent", "perthousand", "at", "copyright", "registered", "OE", "oe")}
-"""Dense glyphs whose counters close up at the full ratio; they condense less."""
+STEM_KEEP = {
+    50: {100: 0.94, 400: 0.82, 900: 0.58},
+    75: {100: 0.97, 400: 0.93, 900: 0.85},
+    150: {100: 1.03, 400: 1.07, 900: 1.15},
+}
+"""Derived vertical stem relative to normal, per master width and weight.
+Condensed weights thin out, the heavier the more, so their counters stay open;
+expanded ones get slightly heavier verticals."""
 
-STEM_KEEP = {100: 0.97, 400: 0.93, 900: 0.85}
-"""Condensed vertical stem relative to normal, per master weight. Heavier
-condensed weights get thinner verticals to keep their counters open."""
+DENSE_GLYPHS = ("percent", "perthousand", "at", "copyright", "registered", "OE", "oe")
+DENSE_RESPONSE = 0.64
+"""Dense glyphs close up at the full ratio, so they condense only this share of it."""
 
-WIDTH_NAMES = {CONDENSED: "Condensed", SEMICONDENSED: "SemiCondensed"}
+
+def curve_tension(ratio: float) -> float:
+    """Handle growth at curve extremes: condensed rounds get straighter sides
+    instead of reading as squeezed ovals. Expanded rounds stay as they are."""
+    return 1 + min(0.2, 0.55 * (1 - ratio)) if ratio < 1 else 1.0
+
+
+def glyph_ratio(name: str, ratio: float) -> float:
+    return 1 - (1 - ratio) * DENSE_RESPONSE if name in DENSE_GLYPHS and ratio < 1 else ratio
 
 
 class WeightModel:
@@ -92,9 +105,9 @@ def lowercase_advance(font: GSFont, master_id: str) -> float:
     return sum(master_layer(font.glyphs[c], master_id).width for c in "abcdefghijklmnopqrstuvwxyz") / 26
 
 
-def solve(model: WeightModel, weight: float, stems: dict[str, float], advances: dict[str, float], width_ratio: float) -> tuple[float, float]:
+def solve(model: WeightModel, weight: float, stems: dict[str, float], advances: dict[str, float], width_ratio: float, keep: float) -> tuple[float, float]:
     """Find the x weight and x scale so both stem and width land on target."""
-    target_stem = model.value(weight, stems) * STEM_KEEP[weight]
+    target_stem = model.value(weight, stems) * keep
     target_advance = model.value(weight, advances) * width_ratio
     goal = target_stem / target_advance
     ratio = lambda w: model.value(w, stems) / model.value(w, advances)
@@ -112,7 +125,7 @@ def mix_point(xs: dict[str, tuple[float, float]], y: float, x_factors: dict[str,
     return round(x * scale + y * slant), y
 
 
-def derive_layer(glyph, model: WeightModel, base: GSFontMaster, new_id: str, x_factors: dict, scale: float, slant: float) -> GSLayer:
+def derive_layer(glyph, model: WeightModel, base: GSFontMaster, new_id: str, x_factors: dict, scale: float, slant: float, tension: float) -> GSLayer:
     source = master_layer(glyph, base.id)
     layer = copy.deepcopy(source, {id(glyph): glyph, id(model.font): model.font})
     layer.layerId = new_id
@@ -124,7 +137,7 @@ def derive_layer(glyph, model: WeightModel, base: GSFontMaster, new_id: str, x_f
     if not all(compatible(source, other) for other in others.values()):
         # Only non-exported helper glyphs are incompatible; a plain squeeze is enough for them.
         print(f"    {glyph.name}: masters are incompatible, squeezed instead")
-        others, x_factors, scale = {base.id: source}, {base.id: 1.0}, WIDTH_RATIO
+        others, x_factors = {base.id: source}, {base.id: 1.0}
 
     for p, path in enumerate(layer.paths):
         for n, node in enumerate(path.nodes):
@@ -139,7 +152,7 @@ def derive_layer(glyph, model: WeightModel, base: GSFontMaster, new_id: str, x_f
         component.transform = (*component.transform[:4], tx, ty)
     for path in layer.paths:
         smooth_corners(path)
-        tighten_curves(path, slant)
+        tighten_curves(path, slant, tension)
     layer.width = round(scale * sum(f * l.width for mid, f in x_factors.items() for l in [others[mid]]))
     return layer
 
@@ -162,7 +175,7 @@ def smooth_corners(path) -> None:
             _place(handle, node, -_unit(line, node))
 
 
-def tighten_curves(path, slant: float) -> None:
+def tighten_curves(path, slant: float, tension: float) -> None:
     """Lengthen handles that leave an on-curve point horizontally or (in the
     deslanted design) vertically."""
     nodes = path.nodes
@@ -183,7 +196,7 @@ def tighten_curves(path, slant: float) -> None:
             # The other handle of the same segment caps how far this one may grow.
             ox, oy = upright(nodes[(i + 1) % count] if anchor_index == i - 1 else nodes[i - 1])
             room = abs(ox - ax) if horizontal else abs(oy - ay)
-            grow = min(CURVE_TENSION, 0.95 * room / abs(dx if horizontal else dy))
+            grow = min(tension, 0.95 * room / abs(dx if horizontal else dy))
             if grow > 1:
                 px, py = node.position.x - anchor.position.x, node.position.y - anchor.position.y
                 node.position = Point(round(anchor.position.x + px * grow), round(anchor.position.y + py * grow))
@@ -231,37 +244,39 @@ def derive_kerning(font: GSFont, x_factors: dict[str, float], scale: float) -> d
     return kerning
 
 
-def add_condensed_master(font: GSFont, model: WeightModel, base: GSFontMaster, stems: dict, advances: dict) -> GSFontMaster:
+def add_width_master(font: GSFont, model: WeightModel, base: GSFontMaster, width: float, stems: dict, advances: dict) -> GSFontMaster:
     weight = base.axes[0]
+    ratio = MASTER_WIDTHS[width]
     slant = math.tan(math.radians(base.italicAngle or 0))
     mixes = {}
-    for ratio in {WIDTH_RATIO, *GLYPH_WIDTH_RATIO.values()}:
-        x_weight, scale = solve(model, weight, stems, advances, ratio)
-        mixes[ratio] = (model.factors(x_weight), scale)
-        print(f"  {base.name} at {ratio:.0%} width: x from weight {x_weight:.0f}, scaled {scale:.3f}")
-    x_factors, scale = mixes[WIDTH_RATIO]
+    for r in {ratio, glyph_ratio(DENSE_GLYPHS[0], ratio)}:
+        x_weight, scale = solve(model, weight, stems, advances, r, STEM_KEEP[width][weight])
+        mixes[r] = (model.factors(x_weight), scale)
+        print(f"  {base.name} at {r:.0%} width: x from weight {x_weight:.0f}, scaled {scale:.3f}")
+    x_factors, scale = mixes[ratio]
 
     master = copy.deepcopy(base, {id(font): font})
     master.id = str(uuid.uuid4()).upper()
-    master.axes = [weight, CONDENSED]
-    master.name = f"Condensed {base.name}".replace(" Regular", "")
-    stem_factor = scale * model.value(x_weight, stems) / stems[base.id]
+    master.axes = [weight, width]
+    master.name = f"{INSTANCE_WIDTHS[width]} {base.name}".replace(" Regular", "")
+    stem_factor = scale * sum(f * stems[mid] for mid, f in x_factors.items()) / stems[base.id]
     master.verticalStems = [round(s * stem_factor) for s in base.verticalStems]
     master.userData = {}
     master.guides = []
     font.masters.append(master)
 
     for glyph in font.glyphs:
-        glyph_factors, glyph_scale = mixes[GLYPH_WIDTH_RATIO.get(glyph.name, WIDTH_RATIO)]
-        glyph.layers.append(derive_layer(glyph, model, base, master.id, glyph_factors, glyph_scale, slant))
+        glyph_factors, glyph_scale = mixes[glyph_ratio(glyph.name, ratio)]
+        glyph.layers.append(
+            derive_layer(glyph, model, base, master.id, glyph_factors, glyph_scale, slant, curve_tension(ratio))
+        )
     font.kerning[master.id] = derive_kerning(font, x_factors, scale)
     return master
 
 
 def add_width_instances(font: GSFont) -> None:
     normal = [i for i in font.instances if i.axes[1] == NORMAL]
-    for width in (SEMICONDENSED, CONDENSED):
-        prefix = WIDTH_NAMES[width]
+    for width, prefix in INSTANCE_WIDTHS.items():
         for source in normal:
             instance = GSInstance()
             style = source.name
@@ -276,7 +291,7 @@ def add_width_instances(font: GSFont) -> None:
             font.instances.append(instance)
 
 
-def remove_condensed(font: GSFont) -> None:
+def remove_derived(font: GSFont) -> None:
     ids = {m.id for m in font.masters if m.axes[1] != NORMAL}
     font.masters = [m for m in font.masters if m.id not in ids]
     for glyph in font.glyphs:
@@ -295,23 +310,24 @@ def save(font: GSFont, path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("sources", nargs="+", type=Path)
-    parser.add_argument("--replace", action="store_true", help="drop existing condensed masters first")
+    parser.add_argument("--replace", action="store_true", help="drop existing derived masters first")
     args = parser.parse_args()
 
     for path in args.sources:
         font = glyphsLib.GSFont(path)
         if any(m.axes[1] != NORMAL for m in font.masters):
             if not args.replace:
-                raise SystemExit(f"{path} already has condensed masters; pass --replace to regenerate them")
-            remove_condensed(font)
+                raise SystemExit(f"{path} already has derived width masters; pass --replace to regenerate them")
+            remove_derived(font)
         print(path)
         normal = list(font.masters)
         model = WeightModel(font, normal)
         slant = math.tan(math.radians(normal[0].italicAngle or 0))
         stems = {m.id: stem(font, m, slant) for m in normal}
         advances = {m.id: lowercase_advance(font, m.id) for m in normal}
-        for base in normal:
-            add_condensed_master(font, model, base, stems, advances)
+        for width in MASTER_WIDTHS:
+            for base in normal:
+                add_width_master(font, model, base, width, stems, advances)
         add_width_instances(font)
         save(font, path)
 
