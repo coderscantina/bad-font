@@ -360,7 +360,7 @@ const PRESETS = {
     "Bad is an interpretation of Metropolis, a geometric sans with round bowls and tight apertures. It keeps the clean construction and adds a little attitude, so it works in a product UI at 15 pixels as well as on a poster at 300.",
 };
 const DEFAULT_SIZE = { Paragraph: 32 };
-const WIDTH_NAMES = { 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed", 100: "Normal", 112.5: "SemiExpanded", 125: "Expanded" };
+const WIDTH_NAMES = { 50: "UltraCondensed", 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed", 100: "Normal", 112.5: "SemiExpanded", 125: "Expanded", 150: "ExtraExpanded" };
 const FEATURE_NAMES = {
   kern: "Kerning", liga: "Ligatures", calt: "Contextual", ss01: "Set 1", ss02: "Set 2", ss03: "Set 3",
   salt: "Alternates", tnum: "Tabular", pnum: "Proportional", zero: "Slashed zero", case: "Case", frac: "Fractions",
@@ -646,8 +646,9 @@ function buildStyles() {
       const sample = cell.querySelector(".sample");
       sample.style.fontVariationSettings = fvs;
       sample.style.fontWeight = inst.coords.wght;
-      const prefix = widths.length > 1 ? `${WIDTH_NAMES[width] ?? ""} ` : "";
-      cell.querySelector(".name").textContent = inst.name.startsWith(prefix) ? inst.name.slice(prefix.length) || "Regular" : inst.name;
+      const widthName = widths.length > 1 ? WIDTH_NAMES[width] : undefined;
+      const styleName = widthName && inst.name.startsWith(widthName) ? inst.name.slice(widthName.length).trim() : inst.name;
+      cell.querySelector(".name").textContent = styleName || "Regular";
       cell.addEventListener("click", () => {
         stopAnimation();
         Object.assign(state.axes, inst.coords);
