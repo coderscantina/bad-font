@@ -7,23 +7,6 @@ customParameters = (
 {
 name = "Use Extension Kerning";
 value = 1;
-},
-{
-name = Axes;
-value = (
-{
-Name = Weight;
-Tag = wght;
-},
-{
-Name = Width;
-Tag = wdth;
-},
-{
-Name = Custom;
-Tag = CUS1;
-}
-);
 }
 );
 date = "2024-11-07 18:11:40 +0000";
@@ -126,7 +109,6 @@ verticalStems = (
 1,
 1
 );
-widthValue = 0;
 xHeight = 517;
 },
 {
@@ -216,7 +198,6 @@ verticalStems = (
 1
 );
 weightValue = 400;
-widthValue = 0;
 xHeight = 517;
 },
 {
@@ -302,7 +283,6 @@ verticalStems = (
 200
 );
 weightValue = 900;
-widthValue = 0;
 xHeight = 517;
 }
 );
@@ -45692,7 +45672,6 @@ width = 267;
 );
 instances = (
 {
-interpolationWidth = 0;
 instanceInterpolations = {
 "3B040282-CF47-4846-BCAF-7BFF90FB63BC" = 1;
 };
@@ -45701,7 +45680,6 @@ weightClass = Thin;
 },
 {
 interpolationWeight = 200;
-interpolationWidth = 0;
 instanceInterpolations = {
 "35616FF6-3D9C-499B-B113-AC9E0DB5842A" = 0.33333;
 "3B040282-CF47-4846-BCAF-7BFF90FB63BC" = 0.66667;
@@ -45711,7 +45689,6 @@ weightClass = ExtraLight;
 },
 {
 interpolationWeight = 300;
-interpolationWidth = 0;
 instanceInterpolations = {
 "35616FF6-3D9C-499B-B113-AC9E0DB5842A" = 0.66667;
 "3B040282-CF47-4846-BCAF-7BFF90FB63BC" = 0.33333;
@@ -45721,7 +45698,6 @@ weightClass = Light;
 },
 {
 interpolationWeight = 400;
-interpolationWidth = 0;
 instanceInterpolations = {
 "35616FF6-3D9C-499B-B113-AC9E0DB5842A" = 1;
 };
@@ -45729,7 +45705,6 @@ name = Regular;
 },
 {
 interpolationWeight = 500;
-interpolationWidth = 0;
 instanceInterpolations = {
 "35616FF6-3D9C-499B-B113-AC9E0DB5842A" = 0.8;
 "A0D976AB-773B-4D3A-9F7E-7A0C42AF1E7B" = 0.2;
@@ -45739,7 +45714,6 @@ weightClass = Medium;
 },
 {
 interpolationWeight = 600;
-interpolationWidth = 0;
 instanceInterpolations = {
 "35616FF6-3D9C-499B-B113-AC9E0DB5842A" = 0.6;
 "A0D976AB-773B-4D3A-9F7E-7A0C42AF1E7B" = 0.4;
@@ -45749,17 +45723,17 @@ weightClass = SemiBold;
 },
 {
 interpolationWeight = 700;
-interpolationWidth = 0;
 instanceInterpolations = {
 "35616FF6-3D9C-499B-B113-AC9E0DB5842A" = 0.4;
 "A0D976AB-773B-4D3A-9F7E-7A0C42AF1E7B" = 0.6;
 };
+isBold = 1;
+linkStyle = Regular;
 name = Bold;
 weightClass = Bold;
 },
 {
 interpolationWeight = 800;
-interpolationWidth = 0;
 instanceInterpolations = {
 "35616FF6-3D9C-499B-B113-AC9E0DB5842A" = 0.2;
 "A0D976AB-773B-4D3A-9F7E-7A0C42AF1E7B" = 0.8;
@@ -45769,7 +45743,6 @@ weightClass = ExtraBold;
 },
 {
 interpolationWeight = 900;
-interpolationWidth = 0;
 instanceInterpolations = {
 "A0D976AB-773B-4D3A-9F7E-7A0C42AF1E7B" = 1;
 };

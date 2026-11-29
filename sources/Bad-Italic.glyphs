@@ -9,23 +9,6 @@ name = "Use Extension Kerning";
 value = 1;
 },
 {
-name = Axes;
-value = (
-{
-Name = Weight;
-Tag = wght;
-},
-{
-Name = Width;
-Tag = wdth;
-},
-{
-Name = Custom;
-Tag = CUS1;
-}
-);
-},
-{
 name = variableStyleName;
 value = Italic;
 }
@@ -60,7 +43,6 @@ alignmentZones = (
 ascender = 795;
 capHeight = 687;
 custom = Thin;
-customValue = 5;
 customParameters = (
 {
 name = typoAscender;
@@ -138,7 +120,6 @@ verticalStems = (
 1,
 1
 );
-widthValue = 5;
 xHeight = 517;
 },
 {
@@ -151,7 +132,6 @@ alignmentZones = (
 );
 ascender = 795;
 capHeight = 687;
-customValue = 5;
 customParameters = (
 {
 name = typoAscender;
@@ -229,7 +209,6 @@ verticalStems = (
 1
 );
 weightValue = 400;
-widthValue = 5;
 xHeight = 517;
 },
 {
@@ -243,7 +222,6 @@ alignmentZones = (
 ascender = 795;
 capHeight = 687;
 custom = Black;
-customValue = 5;
 customParameters = (
 {
 name = typoAscender;
@@ -318,7 +296,6 @@ verticalStems = (
 200
 );
 weightValue = 900;
-widthValue = 5;
 xHeight = 517;
 }
 );
@@ -43874,103 +43851,95 @@ width = 271;
 );
 instances = (
 {
-interpolationWidth = 0;
 instanceInterpolations = {
 "84328D8E-4D54-44EF-AF5C-0364B1C28646" = 1;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = Thin;
 name = "Thin Italic";
 weightClass = Thin;
 },
 {
-interpolationWidth = 0;
+interpolationWeight = 200;
 instanceInterpolations = {
 "84328D8E-4D54-44EF-AF5C-0364B1C28646" = 1;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = ExtraLight;
 name = "ExtraLight Italic";
 weightClass = ExtraLight;
 },
 {
 interpolationWeight = 300;
-interpolationWidth = 0;
 instanceInterpolations = {
 "119329DF-C854-46E0-93EC-7E8A22DFCA4F" = 0.66667;
 "84328D8E-4D54-44EF-AF5C-0364B1C28646" = 0.33333;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = Light;
 name = "Light Italic";
 weightClass = Light;
 },
 {
 interpolationWeight = 400;
-interpolationWidth = 0;
 instanceInterpolations = {
 "119329DF-C854-46E0-93EC-7E8A22DFCA4F" = 1;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = Regular;
 name = Italic;
 },
 {
-interpolationWeight = 400;
-interpolationWidth = 0;
+interpolationWeight = 500;
 instanceInterpolations = {
 "119329DF-C854-46E0-93EC-7E8A22DFCA4F" = 1;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = Medium;
 name = "Medium Italic";
 weightClass = Medium;
 },
 {
 interpolationWeight = 600;
-interpolationWidth = 0;
 instanceInterpolations = {
 "119329DF-C854-46E0-93EC-7E8A22DFCA4F" = 0.6;
 "88AF04C7-891B-4BE3-8AB1-6195D630646B" = 0.4;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = SemiBold;
 name = "SemiBold Italic";
 weightClass = SemiBold;
 },
 {
 interpolationWeight = 700;
-interpolationWidth = 0;
 instanceInterpolations = {
 "119329DF-C854-46E0-93EC-7E8A22DFCA4F" = 0.4;
 "88AF04C7-891B-4BE3-8AB1-6195D630646B" = 0.6;
 };
+isBold = 1;
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = Regular;
 name = "Bold Italic";
 weightClass = Bold;
 },
 {
 interpolationWeight = 800;
-interpolationWidth = 0;
 instanceInterpolations = {
 "119329DF-C854-46E0-93EC-7E8A22DFCA4F" = 0.2;
 "88AF04C7-891B-4BE3-8AB1-6195D630646B" = 0.8;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = ExtraBold;
 name = "ExtraBold Italic";
 weightClass = ExtraBold;
 },
 {
-interpolationCustom = 5;
 interpolationWeight = 900;
-interpolationWidth = 0;
 instanceInterpolations = {
 "88AF04C7-891B-4BE3-8AB1-6195D630646B" = 1;
 };
 isItalic = 1;
-linkStyle = Bad;
+linkStyle = Black;
 name = "Black Italic";
 weightClass = Black;
 }
