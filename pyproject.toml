@@ -1,6 +1,6 @@
 [project]
 name = "bad-font"
-version = "13.1.0"
+version = "14.0.0"
 description = "Build tooling for the Bad typeface"
 requires-python = "==3.12.*"
 dependencies = [
