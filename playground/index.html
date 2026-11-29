@@ -219,6 +219,14 @@ select {
 .guide { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--guide); }
 .guide span { position: absolute; left: 10px; top: -18px; font-size: 11px; color: var(--muted); background: var(--surface); padding: 0 4px; }
 .guide.base { border-top-style: solid; }
+.glyph-view { position: absolute; top: 10px; right: 10px; z-index: 2; }
+.glyph-stage[data-view="anchors"] .glyph-big { display: none; }
+.glyph-outline { position: relative; z-index: 1; overflow: visible; flex: none; }
+.glyph-outline .fill { fill: color-mix(in oklch, var(--ink) 7%, transparent); stroke: var(--ink); stroke-width: 1.25; }
+.glyph-outline .side { stroke: var(--guide); stroke-dasharray: 3 4; }
+.glyph-outline .handle { stroke: var(--muted); stroke-width: 1; fill: none; }
+.glyph-outline .on { fill: var(--accent-ink); }
+.glyph-outline .off { fill: var(--surface); stroke: var(--accent-ink); stroke-width: 1.5; }
 .glyph-meta { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .glyph-meta div { display: flex; flex-direction: column; min-width: 0; }
 .glyph-meta strong { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
@@ -324,7 +332,11 @@ footer a { color: var(--accent-ink); }
         <div class="glyph-grid" id="glyph-grid" role="listbox" aria-label="Glyphs"></div>
       </div>
       <div class="card inspector">
-        <div class="glyph-stage" id="glyph-stage">
+        <div class="glyph-stage" id="glyph-stage" data-view="glyph">
+          <div class="segmented glyph-view" id="glyph-view" role="group" aria-label="Glyph view">
+            <button data-value="glyph">Glyph</button>
+            <button data-value="anchors">Anchors</button>
+          </div>
           <div class="glyph-big" id="glyph-big"></div>
         </div>
         <div class="glyph-meta" id="glyph-meta"></div>
@@ -442,6 +454,7 @@ function render() {
   markCurrentStyle();
   renderWaterfall();
   saveHash();
+  renderOutline();
 }
 
 /* Controls */
@@ -528,6 +541,10 @@ function buildControls() {
     segmented("style", () => (state.italic ? "italic" : "roman"), (v) => (state.italic = v === "italic")),
     segmented("align", () => state.align, (v) => (state.align = v)),
     segmented("case", () => state.case, (v) => (state.case = v)),
+    segmented("glyph-view", () => glyphView, (v) => {
+      glyphView = v;
+      $("glyph-stage").dataset.view = v;
+    }),
   );
 
   const features = $("features");
@@ -732,8 +749,7 @@ function buildGlyphs() {
   grid.addEventListener("keydown", moveGlyphFocus);
 
   const stage = $("glyph-stage");
-  const size = 280;
-  const top = 30;
+  const { size, top } = STAGE;
   const asc = metrics.ascender;
   const guides = [
     ["Ascender", asc],
@@ -756,6 +772,7 @@ function buildGlyphs() {
 function selectGlyph(cp, name) {
   selectedGlyph = cp;
   $("glyph-big").textContent = String.fromCodePoint(cp);
+  renderOutline();
   for (const cell of $("glyph-grid").children) cell.setAttribute("aria-selected", String(Number(cell.dataset.cp) === cp));
   const meta = [
     [name, "Name"],
@@ -770,6 +787,94 @@ function selectGlyph(cp, name) {
       return d;
     }),
   );
+}
+
+/* Anchors view: the outline at the current axes, drawn from the embedded font by fontkit. */
+
+const STAGE = { size: 280, top: 30, height: 340 };
+let glyphView = "glyph";
+let fontkit;
+const parsedFonts = new Map();
+
+async function parsedFont(font) {
+  fontkit ??= await import("https://cdn.jsdelivr.net/npm/fontkit@3.0.0/+esm");
+  if (!parsedFonts.has(font)) {
+    const bytes = Uint8Array.from(atob(font.src.split(",")[1]), (c) => c.charCodeAt(0));
+    parsedFonts.set(font, fontkit.create(bytes));
+  }
+  return parsedFonts.get(font);
+}
+
+/** On-curve points, off-curve points and handle lines of a TrueType path. Implied
+ * on-curve points (midway between two off-curve points) are left out. */
+function outlinePoints(commands) {
+  const on = [], off = [], handles = [];
+  let last;
+  commands.forEach(({ command, args }, i) => {
+    if (command === "closePath") return;
+    const end = args.slice(-2);
+    if (command === "quadraticCurveTo" || command === "bezierCurveTo") {
+      const controls = command === "quadraticCurveTo" ? [args.slice(0, 2)] : [args.slice(0, 2), args.slice(2, 4)];
+      off.push(...controls);
+      handles.push([last, ...controls, end]);
+      const next = commands[i + 1];
+      const implied = command === "quadraticCurveTo" && next?.command === "quadraticCurveTo"
+        && Math.hypot((args[0] + next.args[0]) / 2 - end[0], (args[1] + next.args[1]) / 2 - end[1]) < 1;
+      if (!implied) on.push(end);
+    } else on.push(end);
+    last = end;
+  });
+  return { on, off, handles };
+}
+
+let outlineRun = 0;
+async function renderOutline() {
+  const stage = $("glyph-stage");
+  stage.querySelector(".glyph-outline")?.remove();
+  if (glyphView !== "anchors" || selectedGlyph === null) return;
+  const run = ++outlineRun;
+  const source = currentFont();
+  let font;
+  try {
+    font = await parsedFont(source);
+  } catch {
+    glyphView = "glyph";
+    stage.dataset.view = "glyph";
+    syncControls();
+    toast("The anchors view loads fontkit from jsDelivr and needs a connection");
+    return;
+  }
+  if (run !== outlineRun) return;
+  const coords = Object.fromEntries(source.axes.map((a) => [a.tag, clamp(state.axes[a.tag] ?? a.default, a.min, a.max)]));
+  const glyph = font.getVariation(coords).glyphForCodePoint(selectedGlyph);
+  const k = STAGE.size / metrics.upm;
+  const x = (v) => (v * k).toFixed(1);
+  const y = (v) => (STAGE.top + (metrics.ascender - v) * k).toFixed(1);
+  const pt = ([px, py]) => `${x(px)},${y(py)}`;
+  const { on, off, handles } = outlinePoints(glyph.path.commands);
+  const d = glyph.path.commands.map(({ command, args }) => {
+    const pairs = [];
+    for (let i = 0; i < args.length; i += 2) pairs.push(pt(args.slice(i, i + 2)));
+    return { moveTo: "M", lineTo: "L", quadraticCurveTo: "Q", bezierCurveTo: "C", closePath: "Z" }[command] + pairs.join(" ");
+  }).join("");
+  const width = glyph.advanceWidth * k;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "glyph-outline");
+  svg.setAttribute("width", width.toFixed(1));
+  svg.setAttribute("height", STAGE.height);
+  svg.setAttribute("viewBox", `0 0 ${width.toFixed(1)} ${STAGE.height}`);
+  svg.setAttribute("aria-label", `Outline with ${on.length + off.length} points`);
+  svg.innerHTML = [
+    `<line class="side" x1="0" x2="0" y1="0" y2="${STAGE.height}"/>`,
+    `<line class="side" x1="${width.toFixed(1)}" x2="${width.toFixed(1)}" y1="0" y2="${STAGE.height}"/>`,
+    `<path class="fill" fill-rule="nonzero" d="${d}"/>`,
+    ...handles.map((h) => `<polyline class="handle" points="${h.map(pt).join(" ")}"/>`),
+    ...off.map(([px, py]) => `<circle class="off" cx="${x(px)}" cy="${y(py)}" r="3"/>`),
+    ...on.map(([px, py]) => `<rect class="on" x="${(px * k - 3.5).toFixed(1)}" y="${(Number(y(py)) - 3.5).toFixed(1)}" width="7" height="7"/>`),
+  ].join("");
+  stage.querySelector(".glyph-outline")?.remove();
+  stage.append(svg);
 }
 
 function moveGlyphFocus(e) {
