@@ -13,7 +13,7 @@ Upright and italic are separate variable fonts, linked through the STAT table. L
 ## OpenType features
 
 - `kern`
-- `calt`: `->`, `-->`, `=>`, `==>`, `<-`, `<--` and `<->` join into arrows of any length. Beside capitals and lining figures, dashes, brackets, `@ • · : *` take their case form (`(SEMI)`, `S@N`, `12:34`, `3*9`), and math signs before lowercase move to the x-height centre (`+8` but `+x`)
+- `calt`: `->` `-->` `--->`, `=>` `==>` `===>`, `<-` `<--` `<---` and `<->` `<-->` `<--->` become arrows as long as the characters they replace. Beside capitals and lining figures, dashes, brackets, `@ • · : *` take their case form (`(SEMI)`, `S@N`, `12:34`, `3*9`), and math signs before lowercase move to the x-height centre (`+8` but `+x`, both signs of `x<=y`)
 - `tnum` tabular figures, `onum` old-style figures (both together give tabular old-style), `zero` slashed zero (upright only)
 - `smcp` small caps, `c2sc` capitals, figures and `& ! ¡ ? ¿ % ‰` to small caps, kerned like the capitals. The stylistic sets and character variants apply to small caps too
 - `case` punctuation centred on capitals
