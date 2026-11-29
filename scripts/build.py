@@ -124,9 +124,10 @@ def playground_entry(ttf: Path, woff2: Path) -> dict:
     records = [record for table in ("GSUB", "GPOS") if table in font for record in font[table].table.FeatureList.FeatureRecord]
     features = {record.FeatureTag for record in records}
     feature_names = {
-        record.FeatureTag: names.getDebugName(record.Feature.FeatureParams.UINameID)
+        record.FeatureTag: names.getDebugName(name_id)
         for record in records
-        if getattr(record.Feature.FeatureParams, "UINameID", None)
+        if (name_id := getattr(record.Feature.FeatureParams, "UINameID", None)
+            or getattr(record.Feature.FeatureParams, "FeatUILabelNameID", None))
     }
     return {
         "file": ttf.name,

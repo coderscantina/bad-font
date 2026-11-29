@@ -526,6 +526,19 @@ def check(ctx: Ctx, cross: bool) -> Drawing:
     return Drawing(w + 2 * x0, out, upright=True)
 
 
+CASE_GLYPHS = [
+    "hyphen", "uni2010", "endash", "emdash", "parenleft", "parenright", "bracketleft", "bracketright",
+    "braceleft", "braceright", "guilsinglleft", "guilsinglright", "guillemetleft", "guillemetright",
+    "bullet", "periodcentered", "at",
+]
+
+
+def case_form(ctx: Ctx, base: str) -> Drawing:
+    """The glyph moved to centre on cap height instead of the lowercase."""
+    _, y0, _, y1 = bbox(ctx.outline(base))
+    return Drawing(ctx.width(base), components=[(base, 0, round(CAP / 2 - (y0 + y1) / 2))])
+
+
 SUPERIOR_UNICODES = ["2070", "00B9", "00B2", "00B3", "2074", "2075", "2076", "2077", "2078", "2079"]
 
 SPECS: list[Spec] = [
@@ -552,6 +565,7 @@ SPECS: list[Spec] = [
     Spec("second", lambda c: prime(c, 2), ("2033",)),
     Spec("dagger", lambda c: dagger(c, False), ("2020",)),
     Spec("daggerdbl", lambda c: dagger(c, True), ("2021",)),
+    *(Spec(f"{n}.case", lambda c, n=n: case_form(c, n)) for n in CASE_GLYPHS),
     # Arrows, math and shapes
     Spec("arrowleft", lambda c: arrow(c, 180), ("2190",)),
     Spec("arrowup", lambda c: arrow(c, 90), ("2191",)),
@@ -579,16 +593,48 @@ SPECS: list[Spec] = [
     Spec("blackDiamond", lambda c: shape(c, "diamond"), ("25C6",)),
 ]
 
-FEATURES: dict[str, list[str]] = {
-    "zero": ["sub zero by zero.zero;", "sub zero.tf by zero.zero.tf;"],
-    "tnum": [
-        "sub [zero one two three four five six seven eight nine] by "
-        "[zero.tf one.tf two.tf three.tf four.tf five.tf six.tf seven.tf eight.tf nine.tf];",
-        "sub zero.zero by zero.zero.tf;",
-    ],
-}
-"""Features this script owns. A line is kept only when every glyph it names is in
-the source, so the italic simply leaves out what it has no glyphs for."""
+def cls(names: list[str], suffix: str = "") -> str:
+    return "[" + " ".join(n + suffix for n in names) + "]"
+
+
+SUPERIORS = [f"{f}superior" for f in FIGURES]
+INFERIORS = [f"{f}inferior" for f in FIGURES]
+
+
+def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
+    """Features this script owns. A line is kept only when every glyph it names
+    is in the source, so the italic simply leaves out what it has no glyphs for."""
+    alts = lambda first: [g.name[:-4] for g in font.glyphs if g.name.endswith(".alt") and g.name[0] == first and g.export]
+    def variant(label: str, bases: list[str]) -> list[str]:
+        return [f'cvParameters {{ FeatUILabelNameID {{ name "{label}"; }}; }};'] + [f"sub {b} by {b}.alt;" for b in bases]
+    return {
+        "zero": ["sub zero by zero.zero;", "sub zero.tf by zero.zero.tf;"],
+        "tnum": [f"sub {cls(FIGURES)} by {cls(FIGURES, '.tf')};", "sub zero.zero by zero.zero.tf;"],
+        "case": [f"sub {cls(CASE_GLYPHS)} by {cls(CASE_GLYPHS, '.case')};"],
+        "sups": [f"sub {cls(FIGURES)} by {cls(SUPERIORS)};"],
+        "subs": [f"sub {cls(FIGURES)} by {cls(INFERIORS)};"],
+        "sinf": [f"sub {cls(FIGURES)} by {cls(INFERIORS)};"],
+        "numr": [f"sub {cls(FIGURES)} by {cls(FIGURES, '.numr')};"],
+        "dnom": [f"sub {cls(FIGURES)} by {cls(FIGURES, '.dnom')};"],
+        "frac": [
+            f"sub {cls(FIGURES)} by {cls(FIGURES, '.numr')};",
+            "sub slash by fraction;",
+            f"sub fraction {cls(FIGURES, '.numr')}' by {cls(FIGURES, '.dnom')};",
+            f"sub {cls(FIGURES, '.dnom')} {cls(FIGURES, '.numr')}' by {cls(FIGURES, '.dnom')};",
+        ],
+        "ordn": [f"sub {cls(FIGURES)} [a o]' by [ordfeminine ordmasculine];"],
+        "calt": [
+            # The case feature runs first and may already have swapped the hyphen.
+            "sub less [hyphen hyphen.case] greater by arrowleftright;",
+            "sub [hyphen hyphen.case] greater by arrowright;",
+            "sub less [hyphen hyphen.case] by arrowleft;",
+        ],
+        "cv01": variant("Double-story a" if italic else "Single-story a", alts("a")),
+        "cv02": variant("Alternate W", ["W"]),
+        "cv03": variant("Alternate B", ["B"]),
+        "cv04": variant("Alternate G", ["G"]),
+        "cv05": variant("A without crossbar", alts("A")),
+    }
 
 
 # Writing ---------------------------------------------------------------------
@@ -624,23 +670,25 @@ def write_layer(ctx: Ctx, glyph: GSGlyph, drawing: Drawing) -> None:
     glyph.layers.append(layer)
 
 
-def set_features(font: GSFont) -> None:
-    keywords = {"sub", "by", "ignore", "lookup", "featureNames", "name"}
-    for tag, lines in FEATURES.items():
-        kept = []
-        for line in lines:
-            names = set(re.findall(r"(?<![@\w.\"])[A-Za-z][\w.]*", line.split('"')[0])) - keywords
-            if line.startswith("featureNames") or all(font.glyphs[n] for n in names):
-                kept.append(line)
+LABELS = ("featureNames", "cvParameters")
+
+
+def set_features(font: GSFont, italic: bool) -> None:
+    keywords = {"sub", "by", "ignore", "lookup"}
+    for tag, lines in features(font, italic).items():
+        kept = [
+            line for line in lines
+            if line.startswith(LABELS)
+            or all(font.glyphs[n] for n in set(re.findall(r"(?<![@\w.])[A-Za-z][\w.]*", line)) - keywords)
+        ]
         existing = next((f for f in font.features if f.name == tag), None)
-        body = "\n".join(kept)
-        if not any(not l.startswith("featureNames") for l in kept):
+        if not any(not line.startswith(LABELS) for line in kept):
             if existing:
                 font.features.remove(existing)
         elif existing:
-            existing.code = body
+            existing.code = "\n".join(kept)
         else:
-            font.features.append(GSFeature(name=tag, code=body))
+            font.features.append(GSFeature(name=tag, code="\n".join(kept)))
 
 
 def main() -> None:
@@ -679,7 +727,7 @@ def main() -> None:
         normal_ids = {m.id for m in normal}
         for glyph in glyphs.values():
             glyph.layers = [l for l in glyph.layers if l.layerId in normal_ids]
-        set_features(font)
+        set_features(font, italic)
         save(font, path)
         print(f"{path}: {len(specs)} glyphs")
 
