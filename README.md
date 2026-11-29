@@ -2,6 +2,13 @@
 
 Bad is a geometric sans by Michael Wallner, an interpretation of Metropolis.
 
+## Axes
+
+- `wght` 100 to 900, Thin to Black
+- `wdth` 75 to 100, Condensed to Normal, with named SemiCondensed (87.5) and Condensed (75) styles
+
+Upright and italic are separate variable fonts, linked through the STAT table.
+
 ## Layout
 
 - `sources/Bad.glyphs`, `sources/Bad-Italic.glyphs`: the Glyphs sources, upright and italic
@@ -18,6 +25,10 @@ Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font too
 uv run scripts/build.py            # variable fonts + woff2
 uv run scripts/build.py --static   # also the static instances
 ```
+
+## Condensed masters
+
+The condensed masters were generated from the normal ones with `scripts/derive_width.py`. Vertical stems and overall width hit set targets, and all vertical metrics and horizontal stems stay as they were. They are a starting point. Edit them in Glyphs like any other master. Running the script again with `--replace` throws those edits away.
 
 ## License
 
