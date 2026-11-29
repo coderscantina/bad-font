@@ -49,3 +49,13 @@ Scored 9 on every item in round 1.
 Rejected while building, before the rating:
 
 - Arrows of any length built from shaft segments: browsers drew hairline seams at the joins, and overlapping the segments left darker ticks instead
+
+## Mac key and UI symbols (2026-11-29)
+
+⌘ ⌥ ⇧ ⇪ ⌃ ⌄ ⎋ ⏎ ↩ ⌫ ⌦ ⇥ ⇤ ⏏ ⇞ ⇟ ⏻ ☰ ★ ☆ are centred on cap height, with 70 units each side, and slant in the italic. Their stroke follows the weight up to 20% of cap height. Shapes make room as the stroke grows instead of clogging: ⌘ grows so its loops stay open, ⇥ ⇤ widen, ⇧ widens its stem, and the heads of ⏎ ↩ ⇥ ⇤ grow with the stroke. ⇪ (13%) and ⇞ ⇟ (15%) stay lighter in Black, which has no room for arrow plus box or bars at full stroke. ⎋ follows Apple's drawing: the circle opens at the upper left, and the arrowhead sits in the gap, outside the ring. ⇪ has a hollow box as wide as the stem and a flatter head than ⇧.
+
+Scored in round 2: Mac keys 8, arrows and UI symbols 9, shortcuts in text 9, at text size 9.
+
+Rejected in round 1:
+
+- Strokes capped at 14% of cap height, symbols upright in the italic, ⎋ with its head inside the ring, ⇪ with a box too short to stay hollow: Mac keys 6, "Shift, caps lock, quit issue"; shortcuts in text 5, "Quit got worse, no italics, Mac not weighted, shift too thin"
