@@ -14,7 +14,7 @@ Upright and italic are separate variable fonts, linked through the STAT table. L
 
 - `kern`, `calt` (`->`, `<-` and `<->` become arrows)
 - `tnum` tabular figures, `onum` old-style figures (both together give tabular old-style), `zero` slashed zero (upright only)
-- `smcp` small caps, `c2sc` capitals to small caps, kerned like the capitals
+- `smcp` small caps, `c2sc` capitals, figures and `& ! ¡ ? ¿ % ‰` to small caps, kerned like the capitals. The stylistic sets and character variants apply to small caps too
 - `case` punctuation centred on capitals
 - `frac`, `sups`, `subs`/`sinf`, `numr`, `dnom`, `ordn`
 - `ss01` the other a (single-story upright, double-story italic), `ss02` alternate W, `ss03` alternate B and G, `ss04` A without crossbar

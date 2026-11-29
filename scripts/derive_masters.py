@@ -335,7 +335,7 @@ X_HEIGHT_SUFFIXES = ("sc", "osf", "tosf")
 
 
 def is_lowercase(name: str) -> bool:
-    if name.rsplit(".", 1)[-1] in X_HEIGHT_SUFFIXES:
+    if set(name.split(".")[1:]) & set(X_HEIGHT_SUFFIXES):
         return True
     info = get_glyph(name.split(".")[0])
     return info.category == "Letter" and info.subCategory is None and bool(info.unicode) and chr(int(info.unicode, 16)).islower()

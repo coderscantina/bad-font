@@ -286,6 +286,11 @@ INFERIOR_BASELINE = -130
 SMALL_PAD = 14
 
 
+def reduced_weight(ctx: Ctx, scale: float, stem: float, max_weight: float = MAX_SOURCE_WEIGHT) -> float:
+    """The weight to draw from so that, scaled by `scale`, stems are `stem` of the master's."""
+    return min(ctx.weight_for_stem(stem * ctx.V / scale), max_weight)
+
+
 def small(
     ctx: Ctx, name: str, baseline: float,
     scale: float = SMALL_SCALE, stem: float = SMALL_STEM, pad: float = SMALL_PAD,
@@ -295,8 +300,7 @@ def small(
     of the master's. Past MAX_SOURCE_WEIGHT extrapolation closes the counters of
     letters like A, B and G, so Black small caps come out a little lighter than its
     lowercase."""
-    weight = min(ctx.weight_for_stem(stem * ctx.V / scale), max_weight)
-    contours, width = ctx.outline_at(name, weight)
+    contours, width = ctx.outline_at(name, reduced_weight(ctx, scale, stem, max_weight))
     contours = transform(contours, lambda p: (p[0] * scale + pad, p[1] * scale + baseline))
     return Drawing(width * scale + 2 * pad, contours)
 
@@ -345,6 +349,8 @@ SC_SCALE = 529 / CAP
 """Small caps are capitals scaled so their flat tops meet the x-height overshoot (529)."""
 SC_PAD = 18
 """Units added to each side, so small caps space a little looser than scaled capitals."""
+SC_EXTRAS = [*FIGURES, "ampersand", "exclam", "exclamdown", "question", "questiondown", "percent", "perthousand"]
+"""Figures and cap-height punctuation that c2sc also brings down to small cap size."""
 
 
 def is_mark(name: str) -> bool:
@@ -352,21 +358,25 @@ def is_mark(name: str) -> bool:
 
 
 def capitals(font: GSFont) -> dict[str, str]:
-    """Exported capital -> name of its small cap: the lowercase name plus .sc."""
+    """Exported capital or capital alternate -> name of its small cap: the
+    lowercase name plus .sc, and .alt for an alternate (A.alt -> a.sc.alt)."""
     by_unicode = {g.unicode: g.name for g in font.glyphs if g.unicode}
     out = {}
     for g in font.glyphs:
-        if not (g.export and g.name[0].isupper() and "." not in g.name) or is_mark(g.name):
+        base, _, suffix = g.name.partition(".")
+        plain = font.glyphs[base]
+        if not (g.export and base[:1].isupper() and suffix in ("", "alt") and plain) or is_mark(base):
             continue
-        lower = g.unicode and chr(int(g.unicode, 16)).lower()
+        lower = plain.unicode and chr(int(plain.unicode, 16)).lower()
         name = by_unicode.get(f"{ord(lower):04X}") if lower and len(lower) == 1 else None
-        out[g.name] = f"{name or g.name.lower()}.sc"
+        out[g.name] = f"{name or base.lower()}.sc" + (f".{suffix}" if suffix else "")
     return out
 
 
 def small_cap(ctx: Ctx, cap: str, names: dict[str, str]) -> Drawing:
     """A capital at small cap size. Accented capitals become the small cap base
-    plus the same accents, set as low as on the lowercase."""
+    plus the same accents, set as low as on the lowercase. An accent beside the
+    letter instead of above or below it is scaled with the letter."""
     layer = master_layer(ctx.font.glyphs[cap], ctx.master.id)
     bases = [c for c in layer.components if not is_mark(c.name)]
     if layer.paths or len(bases) != 1 or bases[0].name not in names:
@@ -379,6 +389,11 @@ def small_cap(ctx: Ctx, cap: str, names: dict[str, str]) -> Drawing:
             drawing.components.append((names[c.name], tx * SC_SCALE, ty * SC_SCALE))
             continue
         x0, y0, x1, _ = bbox(ctx.outline(c.name))
+        if 0 <= y0 + ty < CAP:
+            # Beside the letter, like the caron of Ľ: part of the letter, so it scales with it.
+            contours, _ = ctx.outline_at(c.name, reduced_weight(ctx, SC_SCALE, 1))
+            drawing.contours += transform(contours, lambda p: ((p[0] + tx) * SC_SCALE + SC_PAD, (p[1] + ty) * SC_SCALE))
+            continue
         centre = (x0 + x1) / 2
         dy = ty - CAP * (1 - SC_SCALE) if y0 + ty > CAP / 2 else ty
         drawing.components.append((c.name, (tx + centre) * SC_SCALE + SC_PAD - centre, dy))
@@ -686,6 +701,8 @@ SPECS: list[Spec] = [
     *(Spec(f"{f}inferior", lambda c, f=f: shifted(c, f"{f}superior", INFERIOR_BASELINE - SUPERIOR_BASELINE), (f"208{i}",)) for i, f in enumerate(FIGURES)),
     *(Spec(f"{f}.numr", lambda c, f=f: shifted(c, f"{f}superior", 0)) for f in FIGURES),
     *(Spec(f"{f}.dnom", lambda c, f=f: shifted(c, f"{f}superior", -SUPERIOR_BASELINE)) for f in FIGURES),
+    *(Spec(f"{n}.sc", lambda c, n=n: small(c, n, 0, scale=SC_SCALE, stem=1, pad=SC_PAD)) for n in SC_EXTRAS),
+    Spec("zero.zero.sc", lambda c: small(c, "zero.zero", 0, scale=SC_SCALE, stem=1, pad=SC_PAD), italic=False),
     Spec("fraction", fraction_slash, ("2044",)),
     Spec("onequarter", lambda c: vulgar(c, "one", "four"), ("00BC",)),
     Spec("onehalf", lambda c: vulgar(c, "one", "two"), ("00BD",)),
@@ -743,13 +760,23 @@ def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
     caps = capitals(font)
     lower = {sc[:-3]: sc for sc in caps.values() if font.glyphs[sc[:-3]]}
     lower |= {"idotless": "i.sc", "jdotless": "j.sc"}
-    # The stylistic sets run first, so their alternates map to the plain small cap.
-    with_alts = lambda m: m | {f"{n}.alt": sc for n, sc in m.items() if font.glyphs[f"{n}.alt"]}
+    # smcp and c2sc run before the stylistic sets (see FIRST), which then swap the
+    # small caps for their alternates. Alternates set some other way get the plain small cap.
+    with_alts = lambda m: {f"{n}.alt": sc for n, sc in m.items() if font.glyphs[f"{n}.alt"]} | m
     sub_map = lambda m: [f"sub {n} by {sc};" for n, sc in with_alts(m).items()]
+    def alternates(bases: list[str]) -> list[str]:
+        return [f"sub {b} by {b}.alt;" for b in bases] + [f"sub {caps[b]} by {caps[b + '.alt']};" for b in bases if b + ".alt" in caps]
     def variant(label: str, bases: list[str]) -> list[str]:
-        return [f'cvParameters {{ FeatUILabelNameID {{ name "{label}"; }}; }};'] + [f"sub {b} by {b}.alt;" for b in bases]
+        return [f'cvParameters {{ FeatUILabelNameID {{ name "{label}"; }}; }};', *alternates(bases)]
+    def stylistic_set(label: str, bases: list[str]) -> list[str]:
+        return [f'featureNames {{\nname "{label}";\n}};', *alternates(bases)]
+    a_label = "Double-story a" if italic else "Single-story a"
     return {
-        "zero": ["sub zero by zero.zero;", "sub zero.tf by zero.zero.tf;"],
+        "ss01": stylistic_set(a_label, alts("a")),
+        "ss02": stylistic_set("Alternate W", ["W"]),
+        "ss03": stylistic_set("Alternate B and G", ["B", "G"]),
+        "ss04": stylistic_set("A without crossbar", alts("A")),
+        "zero": ["sub zero by zero.zero;", "sub zero.tf by zero.zero.tf;", "sub zero.sc by zero.zero.sc;"],
         "tnum": [f"sub {cls(FIGURES)} by {cls(FIGURES, '.tf')};", "sub zero.zero by zero.zero.tf;"],
         "case": [f"sub {cls(CASE_GLYPHS)} by {cls(CASE_GLYPHS, '.case')};"],
         "sups": [f"sub {cls(FIGURES)} by {cls(SUPERIORS)};"],
@@ -771,14 +798,14 @@ def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
             "sub zero.zero.tf by zero.zero.tosf;",
         ],
         "smcp": sub_map(lower) + ["sub germandbls by s.sc s.sc;"],
-        "c2sc": sub_map(caps),
+        "c2sc": sub_map(caps) + [f"sub {cls(SC_EXTRAS)} by {cls(SC_EXTRAS, '.sc')};"],
         "calt": [
             # The case feature runs first and may already have swapped the hyphen.
             "sub less [hyphen hyphen.case] greater by arrowleftright;",
             "sub [hyphen hyphen.case] greater by arrowright;",
             "sub less [hyphen hyphen.case] by arrowleft;",
         ],
-        "cv01": variant("Double-story a" if italic else "Single-story a", alts("a")),
+        "cv01": variant(a_label, alts("a")),
         "cv02": variant("Alternate W", ["W"]),
         "cv03": variant("Alternate B", ["B"]),
         "cv04": variant("Alternate G", ["G"]),
@@ -820,6 +847,9 @@ def write_layer(ctx: Ctx, glyph: GSGlyph, drawing: Drawing) -> None:
 
 
 LABELS = ("featureNames", "cvParameters")
+FIRST = ("ccmp", "smcp", "c2sc")
+"""Features that must run before the rest, in this order: the stylistic sets and
+character variants act on small caps only if those exist by then."""
 
 
 def set_features(font: GSFont, italic: bool) -> None:
@@ -838,6 +868,8 @@ def set_features(font: GSFont, italic: bool) -> None:
             existing.code = "\n".join(kept)
         else:
             font.features.append(GSFeature(name=tag, code="\n".join(kept)))
+    first = [f for tag in FIRST for f in font.features if f.name == tag]
+    font.features = first + [f for f in font.features if f.name not in FIRST]
 
 
 def main() -> None:
