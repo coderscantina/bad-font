@@ -105,7 +105,10 @@ def add_stat(font: TTFont, italic: bool) -> None:
     if "wdth" in ranges:
         axes.append({"tag": "wdth", "name": "Width", "values": labels(WIDTHS, *ranges["wdth"], 100)})
     if "opsz" in ranges:
-        axes.append({"tag": "opsz", "name": "Optical Size", "values": labels(OPTICAL_SIZES, *ranges["opsz"], 32)})
+        # Both elidable: optical size is picked automatically, and naming it would push
+        # styles like "ExtraLight UltraCondensed Text" past the 31-character Windows limit.
+        sizes = [label | {"flags": 0x2} for label in labels(OPTICAL_SIZES, *ranges["opsz"], 32)]
+        axes.append({"tag": "opsz", "name": "Optical Size", "values": sizes})
     ital = {"value": 1, "name": "Italic"} if italic else {"value": 0, "name": "Roman", "flags": 0x2, "linkedValue": 1}
     axes.append({"tag": "ital", "name": "Italic", "values": [ital]})
     buildStatTable(font, axes, elidedFallbackName="Regular", macNames=False)
