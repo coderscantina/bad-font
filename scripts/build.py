@@ -16,7 +16,8 @@ import tempfile
 from pathlib import Path
 
 from fontTools.otlLib.builder import buildStatTable
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables import ttProgram
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = {"Bad": ROOT / "sources/Bad.glyphs", "Bad-Italic": ROOT / "sources/Bad-Italic.glyphs"}
@@ -31,7 +32,25 @@ WIDTHS = {75: "Condensed", 87.5: "SemiCondensed", 100: "Normal"}
 
 
 def fontmake(*args: str) -> None:
-    subprocess.run(["fontmake", *args, "--verbose", "WARNING"], check=True)
+    subprocess.run(["fontmake", *args, "--flatten-components", "--verbose", "WARNING"], check=True)
+
+
+def finish(font: TTFont) -> None:
+    """Fixes every built font needs: what the Glyphs app export did on its own,
+    and what an unhinted TrueType font should carry."""
+    space = font.getBestCmap()[0x20]
+    for table in font["cmap"].tables:
+        if table.isUnicode():
+            table.cmap.setdefault(0xA0, space)
+    font["name"].removeNames(platformID=1)
+    # Smart dropout control, so unhinted outlines don't lose thin parts at small sizes.
+    if "prep" not in font:
+        font["prep"] = newTable("prep")
+        font["prep"].program = ttProgram.Program()
+        font["prep"].program.fromAssembly(["PUSHW[]", "511", "SCANCTRL[]", "PUSHB[]", "4", "SCANTYPE[]"])
+    if "gasp" not in font:
+        font["gasp"] = newTable("gasp")
+        font["gasp"].gaspRange = {0xFFFF: 0x000F}
 
 
 def labels(names: dict[float, str], lo: float, hi: float, default: float) -> list[dict]:
@@ -54,7 +73,23 @@ def add_stat(font: TTFont, italic: bool) -> None:
         axes.append({"tag": "wdth", "name": "Width", "values": labels(WIDTHS, *ranges["wdth"], 100)})
     ital = {"value": 1, "name": "Italic"} if italic else {"value": 0, "name": "Roman", "flags": 0x2, "linkedValue": 1}
     axes.append({"tag": "ital", "name": "Italic", "values": [ital]})
-    buildStatTable(font, axes, elidedFallbackName="Regular")
+    buildStatTable(font, axes, elidedFallbackName="Regular", macNames=False)
+
+
+WIDTH_CLASSES = {3: 75, 4: 87.5, 5: 100}
+
+
+def add_static_stat(font: TTFont) -> None:
+    """A static font's STAT names its own spot on each axis, so apps can group
+    the statics like the variable font."""
+    os2 = font["OS/2"]
+    weight, width, italic = os2.usWeightClass, WIDTH_CLASSES[os2.usWidthClass], bool(os2.fsSelection & 1)
+    axes = [
+        {"tag": "wght", "name": "Weight", "values": labels({weight: WEIGHTS[weight]}, weight, weight, 400)},
+        {"tag": "wdth", "name": "Width", "values": labels({width: WIDTHS[width]}, width, width, 100)},
+        {"tag": "ital", "name": "Italic", "values": [{"value": 1, "name": "Italic"} if italic else {"value": 0, "name": "Roman", "flags": 0x2}]},
+    ]
+    buildStatTable(font, axes, elidedFallbackName="Regular", macNames=False)
 
 
 def build_variable(name: str, source: Path, out: Path) -> Path:
@@ -62,6 +97,7 @@ def build_variable(name: str, source: Path, out: Path) -> Path:
     fontmake("-g", str(source), "-o", "variable", "--output-path", str(tmp))
     font = TTFont(tmp)
     add_stat(font, italic=name.endswith("Italic"))
+    finish(font)
     tags = ",".join(sorted(a.axisTag for a in font["fvar"].axes))
     final = out / f"{name}[{tags}].ttf"
     font.save(final)
@@ -141,7 +177,10 @@ def main() -> None:
             with tempfile.TemporaryDirectory() as tmp:
                 fontmake("-g", str(source), "-o", "ttf", "-i", "--overlaps-backend", "pathops", "--output-dir", tmp)
                 for f in Path(tmp).glob("*.ttf"):
-                    shutil.move(f, dirs["static"] / f.name)
+                    static = TTFont(f)
+                    finish(static)
+                    add_static_stat(static)
+                    static.save(dirs["static"] / f.name)
 
     write_playground_data(entries)
 
