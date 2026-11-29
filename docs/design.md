@@ -35,3 +35,17 @@ W, B, G and the crossbarless A have small caps, and the stylistic sets and chara
 ## The playground's anchors view (2026-11-29)
 
 The glyph inspector has a Glyph / Anchors switch. Anchors draws the outline at the current axes and style: square on-curve points, round off-curve handles, handle lines and dashed sidebearings, in the accent ink. Implied on-curve points between two handles are hidden. Rated all good on 2026-11-29.
+
+## Contextual alternates (2026-11-29)
+
+calt runs last, after the figure features, in three steps:
+
+- Typed arrows are one glyph each, as wide as the characters they replace, so the length follows the count: `->` `-->` `--->`, `=>` `==>` `===>`, `<-` `<--` `<---`, `<->` `<-->` `<--->`. Heads have a 70 unit sidebearing, and the shaft runs into the head past its inner corner. The double arrow head grows to embrace both bars
+- Beside capitals and lining figures, with no lowercase neighbour, dashes, brackets, guillemets, `@`, `•`, `·`, `:` and `*` take their case form: `(SEMI)`, `S@N`, `•Smile`, `12:34`, `3*9`, `3–8`. `s@n`, `T-shirt` and `:-)` stay as they are
+- A math sign, or a run of them, before lowercase moves from the figure centre (334) to the x-height centre (258): `+8` but `+x`, both signs of `x<=y`
+
+Scored 9 on every item in round 1.
+
+Rejected while building, before the rating:
+
+- Arrows of any length built from shaft segments: browsers drew hairline seams at the joins, and overlapping the segments left darker ticks instead
