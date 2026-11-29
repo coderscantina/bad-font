@@ -289,11 +289,13 @@ SMALL_PAD = 14
 def small(
     ctx: Ctx, name: str, baseline: float,
     scale: float = SMALL_SCALE, stem: float = SMALL_STEM, pad: float = SMALL_PAD,
+    max_weight: float = MAX_SOURCE_WEIGHT,
 ) -> Drawing:
     """The glyph scaled by `scale`, drawn from the weight whose scaled stem is `stem`
-    of the master's. Past MAX_SOURCE_WEIGHT extrapolation closes counters, so Black
-    small caps and old-style figures come out a little lighter than its lowercase."""
-    weight = min(ctx.weight_for_stem(stem * ctx.V / scale), MAX_SOURCE_WEIGHT)
+    of the master's. Past MAX_SOURCE_WEIGHT extrapolation closes the counters of
+    letters like A, B and G, so Black small caps come out a little lighter than its
+    lowercase."""
+    weight = min(ctx.weight_for_stem(stem * ctx.V / scale), max_weight)
     contours, width = ctx.outline_at(name, weight)
     contours = transform(contours, lambda p: (p[0] * scale + pad, p[1] * scale + baseline))
     return Drawing(width * scale + 2 * pad, contours)
@@ -318,10 +320,15 @@ def ordinal(ctx: Ctx, letter: str) -> Drawing:
 OLDSTYLE_SCALE = XHEIGHT / CAP
 OLDSTYLE_DESCENDING = ("three", "four", "five", "seven", "nine")
 OLDSTYLE_ASCENDING = ("six", "eight")
+OLDSTYLE_STEM = 0.88
+"""The reduced 0 1 2 at 88% of the stem: at full stem their smaller counters made
+them look heavier than the other figures."""
+OLDSTYLE_MAX_WEIGHT = 1100
+"""0 1 2 survive extrapolation past Black, so Black gets the same 88% (weight ~1040)."""
 
 
 def oldstyle(ctx: Ctx, base: str) -> Drawing:
-    """0 1 2 shrink to x-height with lowercase stems, 3 4 5 7 9 drop so their top
+    """0 1 2 shrink to x-height at OLDSTYLE_STEM, 3 4 5 7 9 drop so their top
     meets the x-height, 6 and 8 stay as they are."""
     figure = base.split(".")[0]
     # Outlines, not components, so the text optical size can raise them with the x-height.
@@ -329,7 +336,7 @@ def oldstyle(ctx: Ctx, base: str) -> Drawing:
         return Drawing(ctx.width(base), ctx.outline(base))
     if figure in OLDSTYLE_DESCENDING:
         return Drawing(ctx.width(base), move(ctx.outline(base), 0, XHEIGHT - CAP))
-    return small(ctx, base, 0, scale=OLDSTYLE_SCALE, stem=1)
+    return small(ctx, base, 0, scale=OLDSTYLE_SCALE, stem=OLDSTYLE_STEM, max_weight=OLDSTYLE_MAX_WEIGHT)
 
 
 # Small caps -------------------------------------------------------------------

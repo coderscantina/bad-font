@@ -11,3 +11,19 @@ Rejected in round 1, scored on upright, italic and running text:
 - Lighter ring, 60% (this rule): 9, 9, 8
 - Even ring, 90%: 7, 7, 6. Black turns into a dark blob, and the inner a has to shrink to 77%
 - Compact, the even ring scaled to sit between baseline and cap height: 5, 5, 4. Too small in running text, and the inner a gets tiny in Black
+
+## Small caps are scaled capitals with lowercase stems (2026-11-29)
+
+Small caps (`smcp`, `c2sc`) are the capitals scaled to 0.77, so their flat tops sit at 529 (the x-height overshoot), drawn from a heavier weight so their stems match the lowercase. Each side gets 18 units more than the scaled capital. Accented small caps use the lowercase accents at lowercase height. Kerning is the capital kerning scaled by 0.77. The heavier weight stops at 1000, because extrapolating further closes the counters of A, B, G, K, Q, R and S, so Black small caps are about 13% lighter than the Black lowercase. That was accepted.
+
+Scored in round 1 against the browser's fake small caps: alphabet 8, accents 8, running text 8, beside lowercase in Thin to Black 8, italic 9, kerning 9.
+
+## Old-style figures: 3 to 9 move, 0 1 2 shrink at 88% stem (2026-11-29)
+
+In `onum`, 6 and 8 are the lining figures unchanged, and 3 4 5 7 9 are the lining figures moved down 170 units, so their tops meet the x-height. 0 1 2 are scaled to x-height (0.75) and drawn from a heavier weight at 88% of the stem, at every weight. Black may extrapolate up to weight 1100 for these three, which keep their shape there. With `tnum`, they centre on the tabular width, and the 1 keeps its foot.
+
+Scored 9 on the set, running text, Thin to Black, italic and tabular in round 2.
+
+Rejected in round 1:
+
+- 0 1 2 at full stem: 5 on Thin to Black, "too different weights for 1, 2, 0". Full stem looked heavier than the other figures in Thin and Regular, and the cap at weight 1000 left Black 15% light
