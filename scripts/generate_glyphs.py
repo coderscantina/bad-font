@@ -545,7 +545,6 @@ SPECS: list[Spec] = [
     *(Spec(f"{f}.tf", lambda c, f=f: tabular(c, f"{f}.tf", f)) for f in FIGURES),
     Spec("zero.zero.tf", lambda c: tabular(c, "zero.zero.tf", "zero.zero"), italic=False),
     # Latin-1 and punctuation
-    Spec("uni00AD", lambda c: shifted(c, "hyphen", 0), ("00AD",)),
     Spec("uni2010", lambda c: shifted(c, "hyphen", 0), ("2010",)),
     *(Spec(f"{f}superior", lambda c, f=f: small(c, f, SUPERIOR_BASELINE), (u,)) for f, u in zip(FIGURES, SUPERIOR_UNICODES)),
     *(Spec(f"{f}inferior", lambda c, f=f: shifted(c, f"{f}superior", INFERIOR_BASELINE - SUPERIOR_BASELINE), (f"208{i}",)) for i, f in enumerate(FIGURES)),

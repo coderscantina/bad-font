@@ -13,11 +13,13 @@ import json
 import shutil
 import subprocess
 import tempfile
+from itertools import product
 from pathlib import Path
 
 from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables import ttProgram
+from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = {"Bad": ROOT / "sources/Bad.glyphs", "Bad-Italic": ROOT / "sources/Bad-Italic.glyphs"}
@@ -54,6 +56,34 @@ def finish(font: TTFont) -> None:
     if "gasp" not in font:
         font["gasp"] = newTable("gasp")
         font["gasp"].gaspRange = {0xFFFF: 0x000F}
+
+
+def win_metrics(variable_fonts: list[Path]) -> tuple[int, int]:
+    """winAscent and winDescent that clear every glyph at every corner of the
+    design space, in both styles, so Windows never clips."""
+    top, bottom = 0, 0
+    for path in variable_fonts:
+        font = TTFont(path)
+        axes = [(a.axisTag, (a.minValue, a.maxValue)) for a in font["fvar"].axes]
+        for corner in product(*(values for _, values in axes)):
+            instance = instantiateVariableFont(TTFont(path), dict(zip((t for t, _ in axes), corner)))
+            glyf = instance["glyf"]
+            for name in instance.getGlyphOrder():
+                g = glyf[name]
+                g.recalcBounds(glyf)
+                if g.numberOfContours:
+                    top, bottom = max(top, g.yMax), min(bottom, g.yMin)
+    return top, -bottom
+
+
+def set_line_metrics(font: TTFont, win: tuple[int, int]) -> None:
+    """Typo metrics drive line height everywhere (bit 7, USE_TYPO_METRICS); the
+    win values only prevent clipping."""
+    os2 = font["OS/2"]
+    os2.usWinAscent, os2.usWinDescent = win
+    os2.fsSelection |= 1 << 7
+    if os2.version < 4:
+        os2.version = 4
 
 
 def labels(names: dict[float, str], lo: float, hi: float, default: float) -> list[dict]:
@@ -172,9 +202,16 @@ def main() -> None:
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
 
+    variable = {name: build_variable(name, source, dirs["variable"]) for name, source in SOURCES.items()}
+    win = win_metrics(list(variable.values()))
+    print(f"winAscent {win[0]}, winDescent {win[1]}")
+
     entries = []
     for name, source in SOURCES.items():
-        ttf = build_variable(name, source, dirs["variable"])
+        ttf = variable[name]
+        font = TTFont(ttf)
+        set_line_metrics(font, win)
+        font.save(ttf)
         entries.append(playground_entry(ttf, to_woff2(ttf, dirs["webfonts"])))
         print(f"built {ttf.relative_to(ROOT)}")
         if args.static:
@@ -183,6 +220,7 @@ def main() -> None:
                 for f in Path(tmp).glob("*.ttf"):
                     static = TTFont(f)
                     finish(static)
+                    set_line_metrics(static, win)
                     add_static_stat(static)
                     static.save(dirs["static"] / f.name)
 
