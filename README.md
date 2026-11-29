@@ -6,8 +6,18 @@ Bad is a geometric sans by Michael Wallner, an interpretation of Metropolis.
 
 - `wght` 100 to 900, Thin to Black
 - `wdth` 50 to 150, UltraCondensed to ExtraExpanded, with named styles at every OS/2 width class (50, 62.5, 75, 87.5, 100, 112.5, 125, 150), which are also the CSS `font-stretch` keywords
+- `opsz` 14 to 32, Text to Display. The default is Display, today's design. Text has a 6% taller lowercase and looser spacing for small sizes. Browsers set it from the font size on their own (`font-optical-sizing: auto`)
 
-Upright and italic are separate variable fonts, linked through the STAT table.
+Upright and italic are separate variable fonts, linked through the STAT table. Line height is 1.0 on every platform (typo and hhea metrics 795/-205, USE_TYPO_METRICS set); the win metrics are derived at build time so nothing clips on Windows.
+
+## OpenType features
+
+- `kern`, `calt` (`->`, `<-` and `<->` become arrows)
+- `tnum` tabular figures, `zero` slashed zero (upright only)
+- `case` punctuation centred on capitals
+- `frac`, `sups`, `subs`/`sinf`, `numr`, `dnom`, `ordn`
+- `ss01` the other a (single-story upright, double-story italic), `ss02` alternate W, `ss03` alternate B and G, `ss04` A without crossbar
+- `cv01` to `cv05` the same alternates one letter at a time: a, W, B, G, A
 
 ## Layout
 
@@ -15,29 +25,26 @@ Upright and italic are separate variable fonts, linked through the STAT table.
 - `docs/design.md`: design rules settled in rating rounds
 - `fonts/variable/`: variable TTFs, named by their axes
 - `fonts/webfonts/`: the same fonts as woff2
-- `fonts/static/`: one TTF per named instance, built on demand and not committed
+- `fonts/static/`: one TTF per named instance (display size), built on demand and not committed
 - `playground/index.html`: type tester, styles, waterfall and glyph inspector. Open it straight from disk; `fonts.js` next to it is written by the build
 
-## Building
+## Working on the sources
 
-Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font tools on first run.
+Draw in the source masters only: the normal-width display masters Thin, Regular and Black. Everything else is generated:
 
 ```sh
-uv run scripts/build.py            # variable fonts + woff2
+uv run scripts/generate_glyphs.py sources/Bad.glyphs sources/Bad-Italic.glyphs
+uv run scripts/derive_masters.py --replace sources/Bad.glyphs sources/Bad-Italic.glyphs
+uv run scripts/build.py            # variable fonts + woff2 + playground data
 uv run scripts/build.py --static   # also the static instances
 ```
 
-## Stylistic sets
+Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font tools on first run.
 
-- `ss01` the other a: single-story in the upright, double-story in the italic
-- `ss02` alternate W
-- `ss03` alternate B and G
-- `ss04` A without crossbar
-- `zero` slashed zero (upright only)
+- `generate_glyphs.py` builds glyphs from Bad's own parts: tabular figures, superiors and inferiors, fractions, case forms, ± ¬ ¤ µ ª º ′ ″ † ‡, arrows, math signs, ✓ ✗ and geometric shapes. It also writes the features that use them. Change a figure and run it again, and the derived glyphs follow
+- `derive_masters.py` makes the width masters (50, 75, 150) and a text-size twin for every display master. Vertical stems and overall width hit set targets, condensed rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open
 
-## Width masters
-
-The masters at width 50, 75 and 150 were generated from the normal ones with `scripts/derive_width.py`. Vertical stems and overall width hit set targets, and all vertical metrics and horizontal stems stay as they were. Condensed rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open. They are a starting point. Edit them in Glyphs like any other master. Running the script again with `--replace` throws those edits away.
+The generated masters are a starting point. Edit them in Glyphs like any other master, but know that `--replace` throws those edits away.
 
 ## License
 

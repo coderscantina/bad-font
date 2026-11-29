@@ -1,11 +1,11 @@
 """Generate the glyphs Bad builds from its own parts.
 
     uv run scripts/generate_glyphs.py sources/Bad.glyphs sources/Bad-Italic.glyphs
-    uv run scripts/derive_width.py --replace sources/Bad.glyphs sources/Bad-Italic.glyphs
+    uv run scripts/derive_masters.py --replace sources/Bad.glyphs sources/Bad-Italic.glyphs
 
 Writes every glyph in SPECS into the normal-width masters, replacing an earlier
 generated version, and sets the OpenType features that use them. The derived
-width masters then come from derive_width.py as usual.
+width and optical size masters then come from derive_masters.py.
 
 Shapes are built in deslanted coordinates (x - y * tan(italic angle)) from the
 master's own stems and outlines, and slanted back on write, so the italic
@@ -24,7 +24,7 @@ from glyphsLib.classes import GSComponent, GSFeature, GSFont, GSFontMaster, GSGl
 from glyphsLib.types import Point
 
 sys.path.insert(0, str(Path(__file__).parent))
-from derive_width import NORMAL, WeightModel, master_layer, save  # noqa: E402
+from derive_masters import WeightModel, is_source, master_layer, save  # noqa: E402
 
 Pt = tuple[float, float]
 Segment = tuple  # ("line", p) | ("curve", c1, c2, p)
@@ -698,7 +698,7 @@ def main() -> None:
         for name in names:
             if font.glyphs[name]:
                 del font.glyphs[name]
-        normal = [m for m in font.masters if m.axes[1] == NORMAL]
+        normal = [m for m in font.masters if is_source(m)]
         model = WeightModel(font, normal)
         slant = math.tan(math.radians(normal[0].italicAngle or 0))
         stems, hstems = {}, {}
@@ -722,7 +722,7 @@ def main() -> None:
             ctx = Ctx(font, m, model, stems, hstems)
             for spec in specs:
                 write_layer(ctx, glyphs[spec.name], spec.draw(ctx))
-        # Glyphs in the derived masters are rebuilt by derive_width.py; drop stale layers.
+        # Glyphs in the derived masters are rebuilt by derive_masters.py; drop stale layers.
         normal_ids = {m.id for m in normal}
         for glyph in glyphs.values():
             glyph.layers = [l for l in glyph.layers if l.layerId in normal_ids]

@@ -164,6 +164,7 @@ select {
   font-variation-settings: var(--fvs, normal);
   font-feature-settings: var(--ffs, normal);
 }
+.waterfall .line { font-variation-settings: var(--fvs-auto, normal); }
 .specimen {
   font-size: var(--size, 96px);
   letter-spacing: var(--tracking, 0em);
@@ -366,7 +367,10 @@ const FEATURE_NAMES = {
   salt: "Alternates", tnum: "Tabular", pnum: "Proportional", zero: "Slashed zero", case: "Case", frac: "Fractions",
   sups: "Superior", subs: "Inferior", ordn: "Ordinals", smcp: "Small caps", onum: "Old style",
 };
-const HIDDEN_FEATURES = new Set(["ccmp", "mark", "mkmk", "locl", "aalt", "numr", "dnom", "sinf"]);
+// ss01-ss04 repeat cv01-cv05 as bundles; the playground offers the per-letter switches.
+// Features browsers apply unless told otherwise.
+const DEFAULT_ON = new Set(["kern", "calt"]);
+const HIDDEN_FEATURES = new Set(["ccmp", "mark", "mkmk", "locl", "aalt", "numr", "dnom", "sinf", "ss01", "ss02", "ss03", "ss04"]);
 
 const axisRange = (font, tag) => font.axes.find((a) => a.tag === tag);
 
@@ -380,7 +384,7 @@ const defaults = () => ({
   case: "none",
   italic: false,
   axes: Object.fromEntries(roman.axes.map((a) => [a.tag, a.default])),
-  features: Object.fromEntries(allFeatures().map((f) => [f, f === "kern"])),
+  features: Object.fromEntries(allFeatures().map((f) => [f, DEFAULT_ON.has(f)])),
 });
 
 let state = defaults();
@@ -416,6 +420,8 @@ function applyStyle() {
   const root = document.documentElement.style;
   const axes = font.axes.map((a) => [a.tag, clamp(state.axes[a.tag] ?? a.default, a.min, a.max)]);
   root.setProperty("--fvs", axes.map(([t, v]) => `"${t}" ${round(v)}`).join(", "));
+  // The waterfall leaves optical size to the browser, so each line gets the cut for its size.
+  root.setProperty("--fvs-auto", axes.filter(([t]) => t !== "opsz").map(([t, v]) => `"${t}" ${round(v)}`).join(", ") || "normal");
   root.setProperty("--wght", round(state.axes.wght ?? 400));
   root.setProperty("--style", state.italic ? "italic" : "normal");
   const ffs = Object.entries(state.features).map(([f, on]) => `"${f}" ${on ? 1 : 0}`);
@@ -580,7 +586,7 @@ function copyCss() {
     state.italic && `font-style: italic;`,
     state.tracking && `letter-spacing: ${state.tracking}em;`,
     `line-height: ${state.leading};`,
-    ...font.axes.filter((a) => !["wght", "wdth"].includes(a.tag)).map((a) => `font-variation-settings: "${a.tag}" ${round(state.axes[a.tag])};`),
+    ...font.axes.filter((a) => !["wght", "wdth", "opsz"].includes(a.tag)).map((a) => `font-variation-settings: "${a.tag}" ${round(state.axes[a.tag])};`),
   ].filter(Boolean);
   navigator.clipboard.writeText(lines.join("\n")).then(() => toast("CSS copied"), () => toast("Copy failed"));
 }

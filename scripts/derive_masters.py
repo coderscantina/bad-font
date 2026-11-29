@@ -1,9 +1,12 @@
-"""Derive width masters from the normal-width masters of a Glyphs source.
+"""Derive the width and optical size masters from the source masters of a Glyphs file.
 
-    uv run scripts/derive_width.py sources/Bad.glyphs sources/Bad-Italic.glyphs
+    uv run scripts/derive_masters.py --replace sources/Bad.glyphs sources/Bad-Italic.glyphs
 
-For every normal master this adds one master per entry in MASTER_WIDTHS at the
-same weight, plus a named instance for every width in INSTANCE_WIDTHS. Plain
+The source masters are the normal-width display masters (Thin, Regular, Black).
+Everything else is derived from them and replaced on every run.
+
+Width: for every source master this adds one master per entry in MASTER_WIDTHS at
+the same weight, plus a named instance for every width in INSTANCE_WIDTHS. Plain
 horizontal scaling would change the vertical stems and leave the horizontals
 alone, so each derived glyph mixes two interpolations of the existing masters:
 
@@ -19,9 +22,15 @@ smooth nodes whose tangent the mix bent get their handles realigned, and in
 condensed masters handles at curve extremes grow (see curve_tension) so rounds
 get straighter sides. DENSE_GLYPHS condense less, so their counters stay open.
 
-This is a starting point for the width design, not the finished thing. Look at
-it by eye and edit it in Glyphs. Running it again only works with --replace,
-which throws away the derived masters, including any manual edits to them.
+Optical size: every display master (source and width) gets a text twin at
+opsz TEXT. Its lowercase is TEXT_XHEIGHT taller between baseline and x-height,
+with ascenders, descenders and capitals unchanged, marks above the lowercase
+moved up to match, and every spacing glyph gets TEXT_SPACING more on each side.
+Browsers pick the text master for small sizes on their own (font-optical-sizing).
+
+This is a starting point, not the finished thing. Look at it by eye and edit it
+in Glyphs. Running it again only works with --replace, which throws away the
+derived masters, including any manual edits to them.
 """
 
 import argparse
@@ -33,9 +42,20 @@ from pathlib import Path
 
 import glyphsLib
 from glyphsLib.classes import GSFont, GSFontMaster, GSInstance, GSLayer
+from glyphsLib.glyphdata import get_glyph
 from glyphsLib.types import Point
 
 NORMAL = 100
+DISPLAY, TEXT = 32, 14
+"""opsz of the source design and of its text twin, in CSS px."""
+AXES = [{"Name": "Weight", "Tag": "wght"}, {"Name": "Width", "Tag": "wdth"}, {"Name": "Optical Size", "Tag": "opsz"}]
+
+TEXT_XHEIGHT = 1.06
+"""x-height of the text master relative to display: 517 becomes 548."""
+TEXT_SPACING = 12
+"""Units added to each side of every spacing glyph in the text master at normal width."""
+XHEIGHT_TOP = 529  # x-height with overshoot
+ASCENT_REF = 760  # above this, lowercase stays where it is
 
 MASTER_WIDTHS = {50: 0.55, 75: 0.78, 150: 1.45}
 """wdth of each derived master -> its average lowercase advance relative to normal."""
@@ -257,7 +277,7 @@ def add_width_master(font: GSFont, model: WeightModel, base: GSFontMaster, width
 
     master = copy.deepcopy(base, {id(font): font})
     master.id = str(uuid.uuid4()).upper()
-    master.axes = [weight, width]
+    master.axes = [weight, width, DISPLAY]
     master.name = f"{INSTANCE_WIDTHS[width]} {base.name}".replace(" Regular", "")
     stem_factor = scale * sum(f * stems[mid] for mid, f in x_factors.items()) / stems[base.id]
     master.verticalStems = [round(s * stem_factor) for s in base.verticalStems]
@@ -282,7 +302,7 @@ def add_width_instances(font: GSFont) -> None:
             style = source.name
             weight_name = style.replace(" Italic", "").replace("Italic", "Regular")
             instance.name = f"{prefix} {style}".replace(" Regular", "")
-            instance.axes = [source.axes[0], width]
+            instance.axes = [source.axes[0], width, DISPLAY]
             instance.weight = source.weight
             instance.width = prefix
             instance.isItalic = source.isItalic
@@ -291,14 +311,90 @@ def add_width_instances(font: GSFont) -> None:
             font.instances.append(instance)
 
 
+def opsz(m) -> float:
+    return m.axes[2] if len(m.axes) > 2 else DISPLAY
+
+
+def is_source(m) -> bool:
+    return m.axes[1] == NORMAL and opsz(m) == DISPLAY
+
+
 def remove_derived(font: GSFont) -> None:
-    ids = {m.id for m in font.masters if m.axes[1] != NORMAL}
+    ids = {m.id for m in font.masters if not is_source(m)}
     font.masters = [m for m in font.masters if m.id not in ids]
     for glyph in font.glyphs:
         glyph.layers = [l for l in glyph.layers if l.layerId not in ids and l.associatedMasterId not in ids]
     for mid in ids:
         font.kerning.pop(mid, None)
     font.instances = [i for i in font.instances if i.axes[1] == NORMAL]
+
+
+def is_lowercase(name: str) -> bool:
+    info = get_glyph(name.split(".")[0])
+    return info.category == "Letter" and info.subCategory is None and bool(info.unicode) and chr(int(info.unicode, 16)).islower()
+
+
+def is_mark(name: str) -> bool:
+    return get_glyph(name.split(".")[0]).category == "Mark"
+
+
+def text_y(y: float) -> float:
+    """Raise the lowercase: scale up to the x-height, then ease back to ASCENT_REF."""
+    if y <= 0:
+        return y
+    if y <= XHEIGHT_TOP:
+        return y * TEXT_XHEIGHT
+    if y <= ASCENT_REF:
+        t = (y - XHEIGHT_TOP) / (ASCENT_REF - XHEIGHT_TOP)
+        return XHEIGHT_TOP * TEXT_XHEIGHT + t * (ASCENT_REF - XHEIGHT_TOP * TEXT_XHEIGHT)
+    return y
+
+
+def add_text_master(font: GSFont, display: GSFontMaster) -> GSFontMaster:
+    master = copy.deepcopy(display, {id(font): font})
+    master.id = str(uuid.uuid4()).upper()
+    master.axes = [display.axes[0], display.axes[1], TEXT]
+    master.name = f"{display.name} Text"
+    master.xHeight = round(display.xHeight * TEXT_XHEIGHT)
+    font.masters.append(master)
+
+    slant = math.tan(math.radians(display.italicAngle or 0))
+    space = TEXT_SPACING * display.axes[1] / NORMAL
+    lift = XHEIGHT_TOP * (TEXT_XHEIGHT - 1)
+    for glyph in font.glyphs:
+        source = master_layer(glyph, display.id)
+        layer = copy.deepcopy(source, {id(glyph): glyph, id(font): font})
+        layer.layerId = layer.associatedMasterId = master.id
+        layer._background = None
+        layer.backgroundImage = None
+        lower = is_lowercase(glyph.name)
+        shift = 0 if is_mark(glyph.name) or not source.width else space
+
+        def place(x, y):
+            # Work deslanted so the italic keeps its angle.
+            ny = text_y(y) if lower else y
+            return round(x - y * slant + ny * slant + shift), round(ny)
+
+        for path in layer.paths:
+            for node in path.nodes:
+                node.position = Point(*place(node.position.x, node.position.y))
+        for anchor in layer.anchors:
+            anchor.position = Point(*place(anchor.position.x, anchor.position.y))
+        for component in layer.components:
+            a, b, c, d, tx, ty = component.transform
+            base_shift = 0 if is_mark(component.name) else space
+            dy = 0
+            if lower and is_mark(component.name):
+                ys = [n.position.y for p in master_layer(font.glyphs[component.name], display.id).paths for n in p.nodes]
+                if ys and min(ys) + ty > 300:
+                    dy = lift
+            dx = shift - a * base_shift
+            component.transform = (a, b, c, d, round(tx + dx + dy * slant), round(ty - b * base_shift + dy))
+        if source.width:
+            layer.width = round(source.width + 2 * shift)
+        glyph.layers.append(layer)
+    font.kerning[master.id] = copy.deepcopy(font.kerning.get(display.id, {}))
+    return master
 
 
 def save(font: GSFont, path: Path) -> None:
@@ -315,12 +411,17 @@ def main() -> None:
 
     for path in args.sources:
         font = glyphsLib.GSFont(path)
-        if any(m.axes[1] != NORMAL for m in font.masters):
+        if not all(is_source(m) for m in font.masters):
             if not args.replace:
-                raise SystemExit(f"{path} already has derived width masters; pass --replace to regenerate them")
+                raise SystemExit(f"{path} already has derived masters; pass --replace to regenerate them")
             remove_derived(font)
         print(path)
+        font.customParameters["Axes"] = AXES
         normal = list(font.masters)
+        for m in normal:
+            m.axes = [m.axes[0], NORMAL, DISPLAY]
+        for i in font.instances:
+            i.axes = [i.axes[0], i.axes[1], DISPLAY]
         model = WeightModel(font, normal)
         slant = math.tan(math.radians(normal[0].italicAngle or 0))
         stems = {m.id: stem(font, m, slant) for m in normal}
@@ -329,6 +430,8 @@ def main() -> None:
             for base in normal:
                 add_width_master(font, model, base, width, stems, advances)
         add_width_instances(font)
+        for display in list(font.masters):
+            add_text_master(font, display)
         save(font, path)
 
 

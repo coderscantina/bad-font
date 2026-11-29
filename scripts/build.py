@@ -104,11 +104,14 @@ def add_stat(font: TTFont, italic: bool) -> None:
     axes = [{"tag": "wght", "name": "Weight", "values": weights}]
     if "wdth" in ranges:
         axes.append({"tag": "wdth", "name": "Width", "values": labels(WIDTHS, *ranges["wdth"], 100)})
+    if "opsz" in ranges:
+        axes.append({"tag": "opsz", "name": "Optical Size", "values": labels(OPTICAL_SIZES, *ranges["opsz"], 32)})
     ital = {"value": 1, "name": "Italic"} if italic else {"value": 0, "name": "Roman", "flags": 0x2, "linkedValue": 1}
     axes.append({"tag": "ital", "name": "Italic", "values": [ital]})
     buildStatTable(font, axes, elidedFallbackName="Regular", macNames=False)
 
 
+OPTICAL_SIZES = {14: "Text", 32: "Display"}
 WIDTH_CLASSES = {1: 50, 2: 62.5, 3: 75, 4: 87.5, 5: 100, 6: 112.5, 7: 125, 8: 150}
 
 
