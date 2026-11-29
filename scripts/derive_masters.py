@@ -23,10 +23,11 @@ condensed masters handles at curve extremes grow (see curve_tension) so rounds
 get straighter sides. DENSE_GLYPHS condense less, so their counters stay open.
 
 Optical size: every display master (source and width) gets a text twin at
-opsz TEXT. Its lowercase, small caps and old-style figures are TEXT_XHEIGHT
-taller between baseline and x-height, with ascenders, descenders and capitals
-unchanged, marks above the lowercase moved up to match, and every spacing glyph
-gets TEXT_SPACING more on each side.
+opsz TEXT, drawn from a slightly heavier weight of the same width (TEXT_WEIGHT_GAIN),
+so light weights keep their stems at small sizes. Its lowercase, small caps and
+old-style figures are TEXT_XHEIGHT taller between baseline and x-height, with
+ascenders, descenders and capitals unchanged, marks above the lowercase moved up
+to match, and every spacing glyph gets TEXT_SPACING more on each side.
 Browsers pick the text master for small sizes on their own (font-optical-sizing).
 
 This is a starting point, not the finished thing. Look at it by eye and edit it
@@ -51,10 +52,13 @@ DISPLAY, TEXT = 32, 14
 """opsz of the source design and of its text twin, in CSS px."""
 AXES = [{"Name": "Weight", "Tag": "wght"}, {"Name": "Width", "Tag": "wdth"}, {"Name": "Optical Size", "Tag": "opsz"}]
 
-TEXT_XHEIGHT = 1.06
-"""x-height of the text master relative to display: 517 becomes 548."""
-TEXT_SPACING = 12
+TEXT_XHEIGHT = 1.08
+"""x-height of the text master relative to display: 517 becomes 558."""
+TEXT_SPACING = 20
 """Units added to each side of every spacing glyph in the text master at normal width."""
+TEXT_WEIGHT_GAIN = {100: 40, 400: 20, 900: 0}
+"""Weight added to the text twin of each source weight. Thin gains the most, about
+15% more stem; Black gains nothing, so its counters stay open."""
 XHEIGHT_TOP = 529  # x-height with overshoot
 ASCENT_REF = 760  # above this, lowercase stays where it is
 
@@ -358,7 +362,36 @@ def text_y(y: float) -> float:
     return y
 
 
+def blend_layer(glyph, source: GSLayer, factors: dict[str, float]) -> GSLayer:
+    """A copy of source with its outline, anchors, components and width
+    interpolated across the given masters."""
+    layer = copy.deepcopy(source, {id(glyph): glyph, id(glyph.parent): glyph.parent})
+    others = {mid: master_layer(glyph, mid) for mid in factors}
+    if not all(compatible(source, other) for other in others.values()):
+        return layer
+    mix = lambda pick: tuple(sum(f * v for f, v in zip(factors.values(), values)) for values in zip(*(pick(l) for l in others.values())))
+    for p, path in enumerate(layer.paths):
+        for n, node in enumerate(path.nodes):
+            node.position = Point(*mix(lambda l: l.paths[p].nodes[n].position))
+    for anchor in layer.anchors:
+        anchor.position = Point(*mix(lambda l: _anchor(l, anchor.name).position))
+    for c, component in enumerate(layer.components):
+        component.transform = (*component.transform[:4], *mix(lambda l: l.components[c].transform[4:6]))
+    layer.width = mix(lambda l: (l.width,))[0]
+    return layer
+
+
+def text_weight(weight: float) -> float:
+    """The weight a text twin is drawn from, interpolating TEXT_WEIGHT_GAIN."""
+    stops = sorted(TEXT_WEIGHT_GAIN.items())
+    i = min(max(bisect_right([w for w, _ in stops], weight) - 1, 0), len(stops) - 2)
+    (w0, g0), (w1, g1) = stops[i], stops[i + 1]
+    return weight + g0 + (g1 - g0) * (weight - w0) / (w1 - w0)
+
+
 def add_text_master(font: GSFont, display: GSFontMaster) -> GSFontMaster:
+    same_width = [m for m in font.masters if opsz(m) == DISPLAY and m.axes[1] == display.axes[1]]
+    factors = WeightModel(font, same_width).factors(text_weight(display.axes[0]))
     master = copy.deepcopy(display, {id(font): font})
     master.id = str(uuid.uuid4()).upper()
     master.axes = [display.axes[0], display.axes[1], TEXT]
@@ -371,7 +404,7 @@ def add_text_master(font: GSFont, display: GSFontMaster) -> GSFontMaster:
     lift = XHEIGHT_TOP * (TEXT_XHEIGHT - 1)
     for glyph in font.glyphs:
         source = master_layer(glyph, display.id)
-        layer = copy.deepcopy(source, {id(glyph): glyph, id(font): font})
+        layer = blend_layer(glyph, source, factors)
         layer.layerId = layer.associatedMasterId = master.id
         layer._background = None
         layer.backgroundImage = None
@@ -399,7 +432,7 @@ def add_text_master(font: GSFont, display: GSFontMaster) -> GSFontMaster:
             dx = shift - a * base_shift
             component.transform = (a, b, c, d, round(tx + dx + dy * slant), round(ty - b * base_shift + dy))
         if source.width:
-            layer.width = round(source.width + 2 * shift)
+            layer.width = round(layer.width + 2 * shift)
         glyph.layers.append(layer)
     font.kerning[master.id] = copy.deepcopy(font.kerning.get(display.id, {}))
     return master

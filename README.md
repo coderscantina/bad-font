@@ -6,7 +6,7 @@ Bad is a geometric sans by Michael Wallner, an interpretation of Metropolis.
 
 - `wght` 100 to 900, Thin to Black
 - `wdth` 50 to 150, UltraCondensed to ExtraExpanded, with named styles at every OS/2 width class (50, 62.5, 75, 87.5, 100, 112.5, 125, 150), which are also the CSS `font-stretch` keywords
-- `opsz` 14 to 32, Text to Display. The default is Display, today's design. Text has a 6% taller lowercase and looser spacing for small sizes. Browsers set it from the font size on their own (`font-optical-sizing: auto`)
+- `opsz` 14 to 32, Text to Display. The default is Display, today's design. Text has an 8% taller lowercase, looser spacing and heavier light weights (Thin gains about 15% stem) for small sizes. Browsers set it from the font size on their own (`font-optical-sizing: auto`)
 
 Upright and italic are separate variable fonts, linked through the STAT table. Line height is 1.0 on every platform (typo and hhea metrics 795/-205, USE_TYPO_METRICS set); the win metrics are derived at build time so nothing clips on Windows.
 
