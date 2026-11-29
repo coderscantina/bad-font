@@ -35,7 +35,7 @@ code = "featureNames {\012name \"Double-story a\";\012};\012sub a by a.alt;\012s
 name = ss01;
 },
 {
-code = "featureNames {\012name \"Alternate M\";\012};\012sub M by M.alt;";
+code = "featureNames {\012name \"Alternate W\";\012};\012sub W by W.alt;";
 name = ss02;
 },
 {
@@ -18436,7 +18436,7 @@ rightKerningGroup = G;
 },
 {
 color = 1;
-glyphname = M.alt;
+glyphname = W.alt;
 lastChange = "2024-11-07 20:02:20 +0000";
 layers = (
 {
