@@ -330,8 +330,9 @@ def remove_derived(font: GSFont) -> None:
     font.instances = [i for i in font.instances if i.axes[1] == NORMAL]
 
 
-X_HEIGHT_SUFFIXES = ("sc", "osf", "tosf")
-"""Glyphs that follow the x-height like the lowercase: small caps and old-style figures."""
+X_HEIGHT_SUFFIXES = ("sc", "osf", "tosf", "lc")
+"""Glyphs that follow the x-height like the lowercase: small caps, old-style figures
+and the math signs centred on the x-height."""
 
 
 def is_lowercase(name: str) -> bool:

@@ -571,6 +571,59 @@ def arrow(ctx: Ctx, angle: float, double: bool = False) -> Drawing:
     return Drawing(width, out, upright=True)
 
 
+ARROW_SIDE = 70
+ARROW_HEAD = 252
+"""Sidebearing and half-height of the arrowheads, as in the arrows above."""
+
+
+def arrow_bar(ctx: Ctx, base: str, start: bool = False, end: bool = False) -> Drawing:
+    """One shaft segment of an arrow typed as -> or =>: the bars of the minus
+    (for hyphen) or of the equals sign, across the whole advance so segments join."""
+    width = ctx.width(base)
+    x0, x1 = ARROW_SIDE if start else 0, width - ARROW_SIDE if end else width
+    if base == "hyphen":
+        t, cy = bar_thickness(ctx), axis(ctx)
+        bars = [(cy - t / 2, cy + t / 2)]
+    else:
+        bars = [bbox([c])[1::2] for c in ctx.outline("equal")]
+    return Drawing(width, [rect(x0, y0, x1, y1) for y0, y1 in bars], upright=True)
+
+
+def arrow_head(ctx: Ctx, base: str, double: bool = False) -> Drawing:
+    """The head that ends an arrow typed as -> (greater), <- (less) or => (double),
+    with a shaft reaching the edge it joins the bars on."""
+    width, t, cy = ctx.width(base), bar_thickness(ctx), axis(ctx)
+    # The mitred point of the 90 degree head reaches t / 2 / sin(45) past the tip.
+    tip = width - ARROW_SIDE - t / math.sqrt(2)
+    if double:
+        bars = [bbox([c])[1::2] for c in ctx.outline("equal")]
+        offsets = [((y0 + y1) / 2 - cy, y1 - y0) for y0, y1 in bars]
+        head = max(ARROW_HEAD, 1.5 * max(abs(d) + h for d, h in offsets))
+        # The 45 degree arms cross a bar at offset d at tip - |d|: end the bars there.
+        out = [stroke([(0, cy + d), (tip - abs(d), cy + d)], h) for d, h in offsets]
+    else:
+        head = ARROW_HEAD
+        out = [stroke([(0, cy), (tip, cy)], t)]  # into the head, past its inner corner
+    out.append(stroke([(tip - head, cy + head), (tip, cy), (tip - head, cy - head)], t))
+    if base == "less":
+        out = [reverse(c) for c in transform(out, lambda p: (width - p[0], p[1]))]
+    return Drawing(width, out, upright=True)
+
+
+def x_centred(ctx: Ctx, base: str) -> Drawing:
+    """A math sign moved from the figures' centre to the x-height's, for use before lowercase.
+    Outlines, not a component, so the text optical size raises it with the lowercase."""
+    contours = ctx.outline(base)
+    _, y0, _, y1 = bbox(contours)
+    return Drawing(ctx.width(base), move(contours, 0, XHEIGHT / 2 - (y0 + y1) / 2))
+
+
+MATH_OPS = [
+    "plus", "minus", "equal", "multiply", "divide", "plusminus", "notequal",
+    "less", "greater", "lessequal", "greaterequal", "approxequal",
+]
+
+
 def compare(ctx: Ctx, base: str) -> Drawing:
     contours = ctx.outline(base)
     x0, y0, x1, y1 = bbox(contours)
@@ -678,6 +731,8 @@ CASE_GLYPHS = [
     "braceleft", "braceright", "guilsinglleft", "guilsinglright", "guillemetleft", "guillemetright",
     "bullet", "periodcentered", "at",
 ]
+CONTEXT_CASE_GLYPHS = [*CASE_GLYPHS, "colon", "asterisk"]
+"""Glyphs calt switches to their case form beside capitals and lining figures."""
 
 
 def case_form(ctx: Ctx, base: str) -> Drawing:
@@ -743,6 +798,18 @@ SPECS: list[Spec] = [
     Spec("blackUpPointingTriangle", lambda c: shape(c, "up"), ("25B2",)),
     Spec("blackDownPointingTriangle", lambda c: shape(c, "down"), ("25BC",)),
     Spec("blackDiamond", lambda c: shape(c, "diamond"), ("25C6",)),
+    # Contextual forms
+    Spec("colon.case", lambda c: case_form(c, "colon")),
+    Spec("asterisk.case", lambda c: case_form(c, "asterisk")),
+    *(Spec(f"{n}.lc", lambda c, n=n: x_centred(c, n), italic=n != "notequal") for n in MATH_OPS),  # the italic has no ≠
+    Spec("hyphen.arrow", lambda c: arrow_bar(c, "hyphen")),
+    Spec("hyphen.arrow.start", lambda c: arrow_bar(c, "hyphen", start=True)),
+    Spec("hyphen.arrow.end", lambda c: arrow_bar(c, "hyphen", end=True)),
+    Spec("equal.arrow", lambda c: arrow_bar(c, "equal")),
+    Spec("equal.arrow.start", lambda c: arrow_bar(c, "equal", start=True)),
+    Spec("greater.arrow", lambda c: arrow_head(c, "greater")),
+    Spec("less.arrow", lambda c: arrow_head(c, "less")),
+    Spec("greater.dblarrow", lambda c: arrow_head(c, "greater", double=True)),
 ]
 
 def cls(names: list[str], suffix: str = "") -> str:
@@ -799,18 +866,71 @@ def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
         ],
         "smcp": sub_map(lower) + ["sub germandbls by s.sc s.sc;"],
         "c2sc": sub_map(caps) + [f"sub {cls(SC_EXTRAS)} by {cls(SC_EXTRAS, '.sc')};"],
-        "calt": [
-            # The case feature runs first and may already have swapped the hyphen.
-            "sub less [hyphen hyphen.case] greater by arrowleftright;",
-            "sub [hyphen hyphen.case] greater by arrowright;",
-            "sub less [hyphen hyphen.case] by arrowleft;",
-        ],
+        "calt": contextual(font, caps),
         "cv01": variant(a_label, alts("a")),
         "cv02": variant("Alternate W", ["W"]),
         "cv03": variant("Alternate B", ["B"]),
         "cv04": variant("Alternate G", ["G"]),
         "cv05": variant("A without crossbar", alts("A")),
     }
+
+
+def contextual(font: GSFont, caps: dict[str, str]) -> list[str]:
+    """calt, in lookups that run in this order:
+
+    1. Arrows: hyphens and equals signs that lead into > become shaft segments
+       (right to left, so any number of them), > and < become heads. -> --> => ==>
+       <- <-- <-> all join into one arrow. Segments at an open end get a sidebearing.
+    2. Beside capitals and lining figures, with no lowercase neighbour, dashes,
+       brackets, @, bullets, : and * take their case form: (SEMI) S@N 12:34 3*9 3-8.
+    3. A math sign before lowercase moves to the x-height centre: +8 but +x.
+    """
+    exists = lambda names: [n for n in names if font.glyphs[n]]
+    letter = lambda n: get_glyph(n.split(".")[0]).category == "Letter"
+    x_height = {"sc", "osf", "tosf"}
+    lower = [
+        g.name for g in font.glyphs
+        if g.export and (g.name[0].islower() and letter(g.name) or x_height & set(g.name.split(".")[1:]))
+    ]
+    upper = exists([*caps, *FIGURES, *(f"{f}.tf" for f in FIGURES), "zero.zero", "zero.zero.tf"])
+    case = exists(CONTEXT_CASE_GLYPHS)
+    dash = "[hyphen hyphen.case]"
+    return [
+        f"@calt_upper = {cls(upper)};",
+        f"@calt_lower = {cls(lower)};",
+        "lookup calt_shafts {",
+        "rsub hyphen' [greater hyphen.arrow] by hyphen.arrow;",
+        "rsub hyphen.case' [greater hyphen.arrow] by hyphen.arrow;",
+        "rsub equal' [greater equal.arrow] by equal.arrow;",
+        "} calt_shafts;",
+        "lookup calt_heads {",
+        "sub hyphen.arrow greater' by greater.arrow;",
+        "sub equal.arrow greater' by greater.dblarrow;",
+        f"sub less' [hyphen hyphen.case hyphen.arrow] by less.arrow;",
+        "} calt_heads;",
+        "lookup calt_left_shafts {",
+        f"sub [less.arrow hyphen.arrow] {dash}' by hyphen.arrow;",
+        "} calt_left_shafts;",
+        "lookup calt_shaft_start {",
+        "ignore sub [less.arrow hyphen.arrow hyphen.arrow.start] hyphen.arrow';",
+        "sub hyphen.arrow' by hyphen.arrow.start;",
+        "ignore sub [equal.arrow equal.arrow.start] equal.arrow';",
+        "sub equal.arrow' by equal.arrow.start;",
+        "} calt_shaft_start;",
+        "lookup calt_shaft_end {",
+        "ignore sub hyphen.arrow' [hyphen.arrow greater.arrow];",
+        "sub hyphen.arrow' by hyphen.arrow.end;",
+        "} calt_shaft_end;",
+        "lookup calt_case {",
+        f"ignore sub @calt_lower {cls(case)}';",
+        f"ignore sub {cls(case)}' @calt_lower;",
+        f"sub @calt_upper {cls(case)}' by {cls(case, '.case')};",
+        f"sub {cls(case)}' @calt_upper by {cls(case, '.case')};",
+        "} calt_case;",
+        "lookup calt_math {",
+        f"sub {cls(exists(MATH_OPS))}' @calt_lower by {cls(exists(MATH_OPS), '.lc')};",
+        "} calt_math;",
+    ]
 
 
 # Writing ---------------------------------------------------------------------
@@ -846,14 +966,17 @@ def write_layer(ctx: Ctx, glyph: GSGlyph, drawing: Drawing) -> None:
     glyph.layers.append(layer)
 
 
-LABELS = ("featureNames", "cvParameters")
+LABELS = ("featureNames", "cvParameters", "lookup ", "} ")
+"""Lines kept without checking glyph names: UI labels and lookup brackets."""
 FIRST = ("ccmp", "smcp", "c2sc")
 """Features that must run before the rest, in this order: the stylistic sets and
 character variants act on small caps only if those exist by then."""
+LAST = ("calt",)
+"""calt reads what the figure features made, so it runs after onum."""
 
 
 def set_features(font: GSFont, italic: bool) -> None:
-    keywords = {"sub", "by", "ignore", "lookup"}
+    keywords = {"sub", "rsub", "by", "ignore", "lookup"}
     for tag, lines in features(font, italic).items():
         kept = [
             line for line in lines
@@ -869,7 +992,8 @@ def set_features(font: GSFont, italic: bool) -> None:
         else:
             font.features.append(GSFeature(name=tag, code="\n".join(kept)))
     first = [f for tag in FIRST for f in font.features if f.name == tag]
-    font.features = first + [f for f in font.features if f.name not in FIRST]
+    last = [f for tag in LAST for f in font.features if f.name == tag]
+    font.features = first + [f for f in font.features if f.name not in FIRST + LAST] + last
 
 
 def main() -> None:
