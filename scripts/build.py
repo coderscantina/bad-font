@@ -12,6 +12,7 @@ quadratic.py, which measures the error as a distance between shapes.
 
 import argparse
 import base64
+import io
 import json
 import shutil
 import tempfile
@@ -19,7 +20,7 @@ from itertools import product
 from pathlib import Path
 
 from fontTools.otlLib.builder import buildStatTable
-from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib import TTFont, newTable, woff2
 from fontTools.ttLib.tables import ttProgram
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontmake.__main__ import main as fontmake_main
@@ -158,14 +159,20 @@ def build_variable(name: str, source: Path, out: Path) -> Path:
 
 
 def to_woff2(ttf: Path, out: Path) -> Path:
+    """The web font: no glyph names (browsers never read them, the TTF keeps them),
+    and the optional hmtx transform on top of the usual glyf and loca ones."""
     font = TTFont(ttf)
-    font.flavor = "woff2"
-    woff2 = out / ttf.with_suffix(".woff2").name
-    font.save(woff2)
-    return woff2
+    font["post"].formatType = 3.0
+    plain = io.BytesIO()
+    font.save(plain)
+    plain.seek(0)
+    path = out / ttf.with_suffix(".woff2").name
+    with path.open("wb") as f:
+        woff2.compress(plain, f, transform_tables={"glyf", "loca", "hmtx"})
+    return path
 
 
-def playground_entry(ttf: Path, woff2: Path) -> dict:
+def playground_entry(ttf: Path, web: Path) -> dict:
     """What the playground needs to know about one variable font."""
     font = TTFont(ttf)
     names = font["name"]
@@ -198,7 +205,7 @@ def playground_entry(ttf: Path, woff2: Path) -> dict:
             "xHeight": os2.sxHeight,
         },
         "glyphs": [[cp, name] for cp, name in sorted(font.getBestCmap().items())],
-        "src": "data:font/woff2;base64," + base64.b64encode(woff2.read_bytes()).decode(),
+        "src": "data:font/woff2;base64," + base64.b64encode(web.read_bytes()).decode(),
     }
 
 
