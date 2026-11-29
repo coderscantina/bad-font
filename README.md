@@ -12,6 +12,7 @@ Upright and italic are separate variable fonts, linked through the STAT table.
 ## Layout
 
 - `sources/Bad.glyphs`, `sources/Bad-Italic.glyphs`: the Glyphs sources, upright and italic
+- `docs/design.md`: design rules settled in rating rounds
 - `fonts/variable/`: variable TTFs, named by their axes
 - `fonts/webfonts/`: the same fonts as woff2
 - `fonts/static/`: one TTF per named instance, built on demand and not committed
