@@ -873,7 +873,9 @@ def escape(ctx: Ctx) -> Drawing:
 def return_key(ctx: Ctx, hooked: bool) -> Drawing:
     """⏎ (angular) and ↩ (hooked): an arrow to the left out of a line coming down or round."""
     t = icon_stroke(ctx)
-    w, head, low = CAP * 0.95, CAP * 0.27, CAP * 0.3
+    # The head grows with the stroke so it stays a head in Black, and the arrow rises to make room.
+    w, head = CAP * 0.95, max(CAP * 0.27, t * 2.1)
+    low = max(CAP * 0.3, head / math.sqrt(2) + t * 0.6)
     tip = (t / math.sqrt(2), low)
     if hooked:
         top = CAP * 0.86
@@ -901,7 +903,7 @@ def delete_key(ctx: Ctx, forward: bool) -> Drawing:
 def tab(ctx: Ctx, left: bool) -> Drawing:
     """⇥ and ⇤: an arrow against a bar, wider as the stroke grows."""
     t = icon_stroke(ctx)
-    w, head, cy = CAP + t * 1.5, CAP * 0.3, CAP / 2
+    w, head, cy = CAP + t * 1.5, max(CAP * 0.3, t * 2.1), CAP / 2
     tip = (w - t * 1.6 - t / math.sqrt(2), cy)
     out = [stroke([(0, cy), tip], t), arrow_head_at(tip, 0, head, t), rect(w - t, cy - head, w, cy + head)]
     if left:
