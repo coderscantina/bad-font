@@ -28,7 +28,7 @@ Upright and italic are separate variable fonts, linked through the STAT table. L
 - `fonts/variable/`: variable TTFs, named by their axes
 - `fonts/webfonts/`: the same fonts as woff2
 - `fonts/static/`: one TTF per named instance (display size), built on demand and not committed
-- `playground/index.html`: type tester, styles, waterfall and glyph inspector, whose Anchors view draws the outline and its points at the current axes. Open it straight from disk; `fonts.js` next to it is written by the build. The Anchors view loads fontkit from jsDelivr, so it needs a connection
+- `playground/index.html`: the specimen page. Alphabets, weights, widths, optical size, running text, every OpenType feature off and on, then the type tester, styles, waterfall, glyph inspector (whose Anchors view draws the outline and its points at the current axes) and CSS usage. Open it straight from disk; `fonts.js` next to it is written by the build. The Anchors view loads fontkit from jsDelivr, so it needs a connection
 
 ## Working on the sources
 

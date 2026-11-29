@@ -126,15 +126,96 @@ h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 
-/* Hero / tester */
-.hero { padding-top: 32px; }
-.intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
-.intro h1 { font-size: clamp(56px, 9vw, 120px); line-height: 0.9; font-weight: 900; letter-spacing: -0.035em; margin: 0; }
-.intro p { margin: 0; color: var(--muted); max-width: 440px; font-size: 17px; }
-.intro .facts { display: flex; gap: 28px; margin-top: 14px; }
+/* Hero */
+.hero { padding-top: 40px; }
+.intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 40px; }
+.intro h1 { font-size: clamp(72px, 14vw, 200px); line-height: 0.85; font-weight: 900; letter-spacing: -0.04em; margin: 0; }
+.intro-text { max-width: 460px; }
+.intro p { margin: 0; color: var(--muted); font-size: 17px; }
+.intro-actions { display: flex; gap: 8px; margin-top: 16px; }
+.intro-actions .btn { text-decoration: none; padding: 8px 16px; }
+.intro .facts { display: flex; gap: 28px; margin-top: 18px; flex-wrap: wrap; }
 .facts div { display: flex; flex-direction: column-reverse; }
 .facts strong { font-size: 22px; font-weight: 700; color: var(--ink); }
 .facts span { color: var(--muted); font-size: 13px; }
+.alphabets { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+.alphabet { font-size: clamp(30px, 4.6vw, 64px); line-height: 1.08; letter-spacing: -0.01em; }
+@media (max-width: 760px) { .alphabets { grid-template-columns: 1fr; } }
+
+/* Specimen sections: plain CSS weight, stretch and style, as a site would use the font */
+.type { font-family: "Bad Playground"; font-feature-settings: normal; }
+code { font: 0.92em ui-monospace, SFMono-Regular, Menlo, monospace; }
+.section-head code { color: var(--ink); }
+.muted { color: var(--muted); }
+
+.weights { padding: 4px 0; }
+.weight-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 10px 20px; border-top: 1px solid var(--line); }
+.weight-row:first-child { border-top: 0; }
+.weight-row .name { color: var(--muted); font-size: 13px; }
+.weight-row .name strong { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
+.weight-row .type { font-size: clamp(26px, 3.4vw, 44px); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+@media (max-width: 760px) { .weight-row { grid-template-columns: 1fr; } }
+
+.widths-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.widths-controls .slider { width: min(320px, 100%); }
+.width-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 6px 20px; border-top: 1px solid var(--line); }
+.width-row:first-child { border-top: 0; }
+.width-row .name { color: var(--muted); font-size: 13px; }
+.width-row .name strong { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
+.width-row .type { font-size: clamp(32px, 6vw, 80px); line-height: 1.1; white-space: nowrap; overflow: hidden; letter-spacing: -0.01em; }
+@media (max-width: 600px) { .width-row { grid-template-columns: 1fr; } }
+
+.optical { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .optical { grid-template-columns: 1fr; } }
+.optical-cut { padding: 20px; min-width: 0; }
+.optical-name { display: flex; flex-direction: column; margin-bottom: 16px; }
+.optical-name strong { font-size: 17px; font-weight: 600; }
+.optical-name span { color: var(--muted); font-size: 13px; }
+.optical-big { font-size: clamp(36px, 5vw, 64px); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+.optical-small { font-size: 13px; line-height: 1.5; margin: 16px 0 0; max-width: 60ch; }
+
+.running { display: grid; grid-template-columns: 1.3fr 1fr 0.85fr; gap: 32px; padding: 24px; align-items: start; }
+@media (max-width: 1000px) { .running { grid-template-columns: 1fr; } }
+.article { min-width: 0; }
+.article .size { color: var(--muted); font: 13px "Bad UI", ui-sans-serif, system-ui, sans-serif; margin-bottom: 10px; }
+.article h3 { font-weight: 700; font-size: 1.6em; line-height: 1.15; letter-spacing: -0.015em; margin: 0 0 0.5em; }
+.article p { margin: 0 0 0.9em; line-height: 1.55; }
+.article p:last-child { margin-bottom: 0; }
+
+.showcase { margin-bottom: 16px; overflow: hidden; }
+.showcase-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.showcase-head .muted { font-weight: 400; margin-left: 6px; font-size: 13px; }
+.showcase-text { font-size: clamp(44px, 9vw, 128px); font-weight: 800; line-height: 1; letter-spacing: -0.03em; padding: 28px 24px 32px; overflow-wrap: anywhere; }
+.showcase-text[data-on="true"] { font-feature-settings: "ss01", "ss02", "ss03", "ss04"; }
+
+.feature-row { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); gap: 6px 24px; align-items: baseline; padding: 14px 20px; border-top: 1px solid var(--line); }
+#feature-rows .feature-row:first-child { border-top: 1px solid var(--line); }
+.feature-header { border-top: 0; padding-block: 10px; color: var(--muted); font-size: 13px; }
+.feature-row .name strong { display: block; font-weight: 600; }
+.feature-row .name span { color: var(--muted); font-size: 13px; }
+.feature-row .type { font-size: 28px; line-height: 1.25; white-space: pre-wrap; min-width: 0; }
+.feature-row .type mark { background: none; color: var(--accent-ink); }
+@media (max-width: 760px) {
+  .feature-header { display: none; }
+  .feature-row { grid-template-columns: 1fr 1fr; }
+  .feature-row .name { grid-column: 1 / -1; }
+  .feature-row .type { font-size: 20px; }
+}
+
+/* Usage */
+.usage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .usage { grid-template-columns: 1fr; } }
+.code-card { overflow: hidden; }
+.code-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.code-card pre { margin: 0; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; color: var(--ink); user-select: text; }
+.usage-side { display: grid; gap: 16px; }
+.usage-block { padding: 16px; }
+.usage-block h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.specs { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.specs dt { color: var(--muted); }
+.specs dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* Tester */
 
 .controls { display: grid; gap: 14px 24px; padding: 16px; border-bottom: 1px solid var(--line); }
 .controls .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
@@ -249,12 +330,14 @@ footer a { color: var(--accent-ink); }
 <body>
 <header class="top chrome">
   <div class="wrap">
-    <a class="wordmark" href="#tester">Bad</a>
+    <a class="wordmark" href="#top">Bad</a>
     <nav class="sections">
+      <a href="#weights">Weights</a>
+      <a href="#widths">Widths</a>
+      <a href="#features">Features</a>
       <a href="#tester">Tester</a>
-      <a href="#styles">Styles</a>
-      <a href="#waterfall">Waterfall</a>
       <a href="#glyphs">Glyphs</a>
+      <a href="#usage">Usage</a>
     </nav>
     <div class="spacer"></div>
     <div class="segmented" id="theme" role="group" aria-label="Theme">
@@ -266,15 +349,104 @@ footer a { color: var(--accent-ink); }
 </header>
 
 <main>
-  <section class="hero wrap" id="tester">
+  <section class="hero wrap" id="top">
     <div class="intro">
       <div>
         <h1>Bad</h1>
         <div class="facts" id="facts"></div>
       </div>
-      <p>A geometric sans. Type into the box, drag the axes, pick a style below.</p>
+      <div class="intro-text">
+        <p>A variable geometric sans. Three axes, weight from Thin to Black, width from UltraCondensed to ExtraExpanded and optical size from Text to Display, in upright and italic.</p>
+        <div class="intro-actions">
+          <a class="btn primary" href="#usage">Get the font</a>
+          <a class="btn" href="#tester">Try it</a>
+        </div>
+      </div>
     </div>
+    <div class="alphabets">
+      <div class="type alphabet" style="font-weight: 700">ABCDEFGHIJKLM<br>NOPQRSTUVWXYZ<br>abcdefghijklm<br>nopqrstuvwxyz<br>0123456789 &amp;→!?</div>
+      <div class="type alphabet" style="font-weight: 300; font-style: italic">ABCDEFGHIJKLM<br>NOPQRSTUVWXYZ<br>abcdefghijklm<br>nopqrstuvwxyz<br>0123456789 &amp;→!?</div>
+    </div>
+  </section>
 
+  <section class="wrap" id="weights">
+    <div class="section-head">
+      <h2>Weights</h2>
+      <p>Nine named weights from 100 to 900, and every value between.</p>
+    </div>
+    <div class="card weights" id="weight-list"></div>
+  </section>
+
+  <section class="wrap" id="widths">
+    <div class="section-head">
+      <h2>Widths</h2>
+      <p>Eight named widths, the CSS <code>font-stretch</code> keywords from 50% to 150%.</p>
+    </div>
+    <div class="card widths">
+      <div class="widths-controls">
+        <label class="slider"><span class="label">Weight</span><output id="width-weight-out">700</output><input type="range" id="width-weight" min="100" max="900" step="1" value="700"></label>
+        <div class="segmented" id="width-style" role="group" aria-label="Style">
+          <button data-value="normal" aria-pressed="true">Roman</button>
+          <button data-value="italic" aria-pressed="false">Italic</button>
+        </div>
+      </div>
+      <div id="width-list"></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="optical">
+    <div class="section-head">
+      <h2>Optical size</h2>
+      <p>Browsers pick the cut from the font size on their own. Below 32px the letters move toward Text.</p>
+    </div>
+    <div class="optical">
+      <div class="card optical-cut">
+        <div class="optical-name"><strong>Text</strong><span>opsz 14, 6% taller lowercase, looser spacing</span></div>
+        <div class="type optical-big" style="font-variation-settings: 'opsz' 14">Hamburgefonstiv</div>
+        <p class="type optical-small" style="font-variation-settings: 'opsz' 14" data-optical-text></p>
+      </div>
+      <div class="card optical-cut">
+        <div class="optical-name"><strong>Display</strong><span>opsz 32, the drawing as designed</span></div>
+        <div class="type optical-big" style="font-variation-settings: 'opsz' 32">Hamburgefonstiv</div>
+        <p class="type optical-small" style="font-variation-settings: 'opsz' 32" data-optical-text></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="text">
+    <div class="section-head">
+      <h2>Running text</h2>
+      <p>The same article at 18, 15 and 13 pixels, with automatic optical size.</p>
+    </div>
+    <div class="card running" id="running"></div>
+  </section>
+
+  <section class="wrap" id="features">
+    <div class="section-head">
+      <h2>Features</h2>
+      <p>OpenType features, off and on. Changed text is marked. Kerning and contextual alternates are on by default.</p>
+    </div>
+    <div class="card showcase">
+      <div class="showcase-head">
+        <span>Stylistic sets <span class="muted">ss01 to ss04</span></span>
+        <div class="segmented" id="showcase-toggle" role="group" aria-label="Stylistic sets">
+          <button data-value="off" aria-pressed="true">Default</button>
+          <button data-value="on" aria-pressed="false">Alternates</button>
+        </div>
+      </div>
+      <div class="type showcase-text" id="showcase-text">Grand Archive<br>Bay W, Gate A</div>
+    </div>
+    <div class="card feature-table">
+      <div class="feature-row feature-header chrome"><span>Feature</span><span>Off</span><span>On</span></div>
+      <div id="feature-rows"></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="tester">
+    <div class="section-head">
+      <h2>Tester</h2>
+      <p>Type into the box, drag the axes, pick a style below.</p>
+    </div>
     <div class="card">
       <div class="controls">
         <div class="row">
@@ -297,7 +469,7 @@ footer a { color: var(--accent-ink); }
           </div>
         </div>
         <div class="sliders" id="sliders"></div>
-        <div class="features" id="features"></div>
+        <div class="features" id="features-chips"></div>
       </div>
       <div class="specimen" id="specimen" contenteditable="plaintext-only" spellcheck="false"></div>
     </div>
@@ -343,12 +515,38 @@ footer a { color: var(--accent-ink); }
       </div>
     </div>
   </section>
+
+  <section class="wrap" id="usage">
+    <div class="section-head">
+      <h2>Usage</h2>
+      <p>Two variable fonts, upright and italic. Install the TTFs, or serve the woff2 files on the web.</p>
+    </div>
+    <div class="usage">
+      <div class="card code-card">
+        <div class="code-head">
+          <span>CSS</span>
+          <button class="btn" id="copy-usage">Copy</button>
+        </div>
+        <pre><code id="usage-css"></code></pre>
+      </div>
+      <div class="usage-side">
+        <div class="card usage-block">
+          <h3>Download</h3>
+          <div class="downloads" id="downloads"></div>
+        </div>
+        <div class="card usage-block">
+          <h3>Details</h3>
+          <dl class="specs" id="specs"></dl>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
   <div class="wrap">
     <div>Bad by Michael Wallner, an interpretation of Metropolis. Released under the <a href="https://unlicense.org">Unlicense</a>.</div>
-    <div class="downloads" id="downloads"></div>
+    <a href="#top">Back to top</a>
   </div>
 </footer>
 <div class="toast" id="toast" role="status"></div>
@@ -550,7 +748,7 @@ function buildControls() {
     }),
   );
 
-  const features = $("features");
+  const features = $("features-chips");
   const list = allFeatures();
   features.hidden = list.length === 0;
   features.innerHTML = `<span class="label">Features</span>`;
@@ -592,7 +790,7 @@ function syncControls() {
   for (const axis of roman.axes) sliders[axis.tag].sync(state.axes[axis.tag]);
   for (const sync of segmentSyncs) sync();
   $("preset").value = state.preset in PRESETS ? state.preset : "Custom";
-  for (const chip of $("features").querySelectorAll(".chip")) chip.setAttribute("aria-pressed", String(!!state.features[chip.dataset.feature]));
+  for (const chip of $("features-chips").querySelectorAll(".chip")) chip.setAttribute("aria-pressed", String(!!state.features[chip.dataset.feature]));
   $("animate").setAttribute("aria-pressed", String(animating));
 }
 
@@ -894,6 +1092,198 @@ function moveGlyphFocus(e) {
   next.click();
 }
 
+/* Specimen sections */
+
+const WEIGHT_PHRASES = {
+  100: "Quiet hyperspace", 200: "Internationalization", 300: "Binary sunset, 1977", 400: "Moisture farmers",
+  500: "Kessel Run in 12 parsecs", 600: "Rebel base on Hoth", 700: "Docking bay 94", 800: "Jump to lightspeed",
+  900: "Bad to the bone",
+};
+const ITALIC_PHRASES = {
+  100: "Whispering droids", 200: "Asteroid field ahead", 300: "Meditation garden", 400: "Twelve parsecs",
+  500: "Smuggler's compartment", 600: "Holographic message", 700: "Never tell me the odds", 800: "Fast hands, 3 seconds",
+  900: "Unlimited power",
+};
+
+const named = (font) => font.instances.filter((i) => (i.coords.wdth ?? 100) === 100);
+
+function buildWeights() {
+  const italicNames = new Map(italic ? named(italic).map((i) => [i.coords.wght, i]) : []);
+  $("weight-list").replaceChildren(
+    ...named(roman).map(({ name, coords: { wght } }) => {
+      const row = document.createElement("div");
+      row.className = "weight-row";
+      row.innerHTML = `<div class="name chrome"><strong></strong>${wght}</div><div class="type"></div><div class="type"></div>`;
+      row.querySelector("strong").textContent = name;
+      const [upright, slanted] = row.querySelectorAll(".type");
+      upright.style.fontWeight = wght;
+      upright.textContent = WEIGHT_PHRASES[wght] ?? "Hamburgefonstiv";
+      if (italicNames.has(wght)) {
+        Object.assign(slanted.style, { fontWeight: wght, fontStyle: "italic" });
+        slanted.textContent = ITALIC_PHRASES[wght] ?? "Hamburgefonstiv";
+      }
+      return row;
+    }),
+  );
+}
+
+function buildWidths() {
+  const widths = Object.keys(WIDTH_NAMES).map(Number).sort((a, b) => a - b);
+  const list = $("width-list");
+  list.replaceChildren(
+    ...widths.map((w) => {
+      const row = document.createElement("div");
+      row.className = "width-row";
+      row.innerHTML = `<div class="name chrome"><strong></strong>${w}%</div><div class="type">Geometric</div>`;
+      row.querySelector("strong").textContent = WIDTH_NAMES[w];
+      row.querySelector(".type").style.fontStretch = `${w}%`;
+      return row;
+    }),
+  );
+  const weight = $("width-weight");
+  const styleBox = $("width-style");
+  const apply = () => {
+    $("width-weight-out").textContent = weight.value;
+    const style = styleBox.querySelector('[aria-pressed="true"]').dataset.value;
+    for (const type of list.querySelectorAll(".type")) Object.assign(type.style, { fontWeight: weight.value, fontStyle: style });
+  };
+  weight.addEventListener("input", apply);
+  styleBox.addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    for (const b of styleBox.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === button));
+    apply();
+  });
+  apply();
+}
+
+const OPTICAL_TEXT =
+  "At small sizes the Text cut opens up: a taller lowercase, wider spacing and a little more room inside a, e and s. At 13 pixels that is the difference between reading and squinting.";
+
+const ARTICLE = `<h3>Built from circles and straight lines</h3>
+<p>Geometric sans faces start from the compass and the ruler. Paul Renner's <em>Futura</em> came out in 1927 and set the pattern: an o that is nearly a circle, a pointed A and M, and a single-story a. Nearly a century later the idea still works, because it is <strong>easy to read</strong> and hard to mistake for anything else.</p>
+<p>Bad is an interpretation of Metropolis and keeps its round bowls. It adds a width axis from 50% to 150%, a true italic, small caps, old-style and tabular figures, and contextual arrows: type <span style="font-feature-settings: 'calt' 0">-&gt;</span> and get ->.</p>
+<p>The Text cut takes over below 32 pixels, with a 6% taller lowercase and looser spacing. Price tags (€1,299.00), times (09:41) and ratios (16:9) stay calm, and so do words like Größe, façade, Smørrebrød and Œuvre.</p>`;
+
+function buildRunning() {
+  $("running").replaceChildren(
+    ...[18, 15, 13].map((size) => {
+      const article = document.createElement("article");
+      article.className = "type article";
+      article.style.fontSize = `${size}px`;
+      article.innerHTML = `<div class="size chrome">${size}px</div>${ARTICLE}`;
+      return article;
+    }),
+  );
+  for (const p of document.querySelectorAll("[data-optical-text]")) p.textContent = OPTICAL_TEXT;
+}
+
+/** Off and on samples per feature. Text between pipes is marked in the on column,
+ * and the feature applies to those spans only, so whole tokens are marked. */
+const FEATURE_SAMPLES = [
+  ["calt", "Contextual alternates", "Arrows |->| |-->| |=>| |<->|\n|(SEMI)| |S@N| |12:34| |3*9|"],
+  ["case", "Case forms", "|(Yes)| |«Oui»| |-Si-|"],
+  ["smcp", "Small caps", "The |nasa| report"],
+  ["c2sc", "Capitals to small caps", "|NASA| and |ESA|, |42%|"],
+  ["tnum", "Tabular figures", "|$1,111.11|\n|$9,480.07|"],
+  ["onum", "Old-style figures", "Founded |1977|, |3,450| fans"],
+  ["zero", "Slashed zero", "Order |0x0F0|, room |101|"],
+  ["frac", "Fractions", "|1/2| cup, |3/4| inch, |11/16|"],
+  ["sups", "Superiors", "E = mc|2|, 10|6| m"],
+  ["subs", "Inferiors", "x|1| + x|2| = y|0|"],
+  ["sinf", "Scientific inferiors", "H|2|O, CO|2|, H|2|SO|4|"],
+  ["numr", "Numerators", "|12345|"],
+  ["dnom", "Denominators", "|12345|"],
+  ["ordn", "Ordinals", "|1o| piano, |2a| classe"],
+  ["cv01", null, "|Banana| for |a| giraffe"],
+  ["cv02", null, "|Wow|, |Warsaw| |WWW|"],
+  ["cv03", null, "|Bob| the |Builder|"],
+  ["cv04", null, "|Gorgeous| |GIG|"],
+  ["cv05", null, "|AVATAR| |Atlas|"],
+];
+
+function buildFeatureTable() {
+  const rows = FEATURE_SAMPLES.filter(([tag]) => roman.features.includes(tag)).map(([tag, label, sample]) => {
+    const row = document.createElement("div");
+    row.className = "feature-row";
+    row.innerHTML = `<div class="name"><strong></strong><span>${tag}</span></div><div class="type"></div><div class="type"></div>`;
+    row.querySelector("strong").textContent = roman.featureNames[tag] ?? label ?? FEATURE_NAMES[tag] ?? tag;
+    const [off, on] = row.querySelectorAll(".type");
+    off.textContent = sample.replaceAll("|", "");
+    off.style.fontFeatureSettings = `"${tag}" 0`;
+    sample.split("|").forEach((part, i) => {
+      if (i % 2 === 0) return on.append(part);
+      const mark = document.createElement("mark");
+      mark.textContent = part;
+      mark.style.fontFeatureSettings = `"${tag}" 1`;
+      on.append(mark);
+    });
+    return row;
+  });
+  $("feature-rows").replaceChildren(...rows);
+
+  const box = $("showcase-toggle");
+  box.addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === button));
+    $("showcase-text").dataset.on = String(button.dataset.value === "on");
+  });
+}
+
+function buildUsage() {
+  const faces = fonts.map((f) => {
+    const wght = axisRange(f, "wght");
+    const wdth = axisRange(f, "wdth");
+    return [
+      "@font-face {",
+      `  font-family: "Bad";`,
+      `  src: url("${f.file.replace(/\.ttf$/, ".woff2")}") format("woff2");`,
+      wght && `  font-weight: ${wght.min} ${wght.max};`,
+      wdth && `  font-stretch: ${wdth.min}% ${wdth.max}%;`,
+      `  font-style: ${f.italic ? "italic" : "normal"};`,
+      `  font-display: swap;`,
+      "}",
+    ].filter(Boolean).join("\n");
+  });
+  const css = [
+    ...faces,
+    `body {\n  font-family: "Bad", system-ui, sans-serif;\n}`,
+    `/* Weight, width and style are plain CSS. Optical size follows the font size. */\nh1 { font-weight: 800; font-stretch: 75%; }\n.price { font-variant-numeric: tabular-nums slashed-zero; }\n.label { font-variant-caps: all-small-caps; }\n.alternates { font-feature-settings: "ss01", "ss03"; }`,
+  ].join("\n\n");
+  $("usage-css").textContent = css;
+  $("copy-usage").addEventListener("click", () =>
+    navigator.clipboard.writeText(css).then(() => toast("CSS copied"), () => toast("Copy failed")),
+  );
+
+  const range = (tag) => {
+    const a = axisRange(roman, tag);
+    return a && (tag === "wdth" ? `${a.min}% to ${a.max}%` : `${a.min} to ${a.max}`);
+  };
+  const specs = [
+    ["Weight", range("wght")],
+    ["Width", range("wdth")],
+    ["Optical size", range("opsz")],
+    ["Units per em", metrics.upm],
+    ["Cap height", metrics.capHeight],
+    ["x-height", metrics.xHeight],
+    ["Ascender", metrics.ascender],
+    ["Descender", metrics.descender],
+    ["Line height", ((metrics.ascender - metrics.descender) / metrics.upm).toFixed(1)],
+    ["Characters", roman.glyphs.length],
+    ["License", "Unlicense"],
+  ].filter(([, v]) => v !== undefined);
+  $("specs").replaceChildren(
+    ...specs.flatMap(([label, value]) => {
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = label;
+      dd.textContent = value;
+      return [dt, dd];
+    }),
+  );
+}
+
 /* Facts, downloads, theme, URL state */
 
 function buildFacts() {
@@ -902,6 +1292,7 @@ function buildFacts() {
     [styles, "Named styles"],
     [roman.axes.length + (italic ? 1 : 0), "Axes"],
     [roman.glyphs.length, "Characters"],
+    [allFeatures().length, "Features"],
   ];
   $("facts").innerHTML = facts.map(([v, l]) => `<div><span>${l}</span><strong>${v}</strong></div>`).join("");
   $("downloads").innerHTML = fonts
@@ -946,7 +1337,9 @@ function saveHash() {
     if (off.length) p.set("features", off.join(","));
     if (state.preset !== d.preset) p.set("preset", state.preset);
     if (state.preset === "Custom") p.set("text", state.text);
-    history.replaceState(null, "", p.size ? `#${p}` : location.pathname);
+    // With nothing to save, keep a section anchor like #features in the address.
+    const anchor = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    history.replaceState(null, "", p.size ? `#${p}` : anchor ? location.hash : location.pathname);
   }, 200);
 }
 
@@ -974,6 +1367,11 @@ async function main() {
   buildFacts();
   buildWaterfall();
   buildGlyphs();
+  buildWeights();
+  buildWidths();
+  buildRunning();
+  buildFeatureTable();
+  buildUsage();
   await loadFonts();
   render();
   document.body.classList.add("ready");
