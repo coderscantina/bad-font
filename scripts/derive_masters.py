@@ -62,8 +62,10 @@ TEXT_WEIGHT_GAIN = {100: 40, 400: 20, 900: 0}
 XHEIGHT_TOP = 529  # x-height with overshoot
 ASCENT_REF = 760  # above this, lowercase stays where it is
 
-MASTER_WIDTHS = {50: 0.55, 75: 0.78, 150: 1.45}
-"""wdth of each derived master -> its average lowercase advance relative to normal."""
+MASTER_WIDTHS = {50: 0.55, 150: 1.45}
+"""wdth of each derived master -> its average lowercase advance relative to normal.
+Widths between interpolate; a master at 75 moved outlines by a median of 3 units
+and cost 17% of the web font."""
 
 INSTANCE_WIDTHS = {
     50: "UltraCondensed", 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed",
@@ -73,7 +75,6 @@ INSTANCE_WIDTHS = {
 
 STEM_KEEP = {
     50: {100: 0.94, 400: 0.82, 900: 0.58},
-    75: {100: 0.97, 400: 0.93, 900: 0.85},
     150: {100: 1.03, 400: 1.07, 900: 1.15},
 }
 """Derived vertical stem relative to normal, per master width and weight.
