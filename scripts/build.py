@@ -5,13 +5,15 @@
 
 Writes to fonts/variable, fonts/webfonts and (with --static) fonts/static, and
 refreshes playground/fonts.js, which embeds the webfonts for the playground page.
+
+fontmake runs in this process with the cubic to quadratic conversion of
+quadratic.py, which measures the error as a distance between shapes.
 """
 
 import argparse
 import base64
 import json
 import shutil
-import subprocess
 import tempfile
 from itertools import product
 from pathlib import Path
@@ -20,6 +22,9 @@ from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables import ttProgram
 from fontTools.varLib.instancer import instantiateVariableFont
+from fontmake.__main__ import main as fontmake_main
+
+import quadratic
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = {"Bad": ROOT / "sources/Bad.glyphs", "Bad-Italic": ROOT / "sources/Bad-Italic.glyphs"}
@@ -36,8 +41,16 @@ WIDTHS = {
 }
 
 
+CONVERSION_ERROR = 0.0007
+"""Largest distance between drawn cubic and built quadratic outlines, in em. Measured
+against a cubic CFF2 build over the design space, 0.7 units keeps the worst and the
+99th percentile deviation below fontmake's default conversion at 1 unit, with about
+6% fewer points (the o has 32 instead of 40)."""
+
+
 def fontmake(*args: str) -> None:
-    subprocess.run(["fontmake", *args, "--flatten-components", "--verbose", "WARNING"], check=True)
+    quadratic.patch()
+    fontmake_main([*args, "-e", str(CONVERSION_ERROR), "--flatten-components", "--verbose", "WARNING"])
 
 
 def finish(font: TTFont) -> None:

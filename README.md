@@ -45,6 +45,7 @@ Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font too
 
 - `generate_glyphs.py` builds glyphs from Bad's own parts: tabular and old-style figures, small caps, superiors and inferiors, fractions, case forms, ± ¬ ¤ µ ª º ′ ″ † ‡, arrows, math signs, ✓ ✗, geometric shapes, and Mac key and UI symbols (⌘ ⌥ ⇧ ⇪ ⌃ ⌄ ⎋ ⏎ ↩ ⌫ ⌦ ⇥ ⇤ ⏏ ⇞ ⇟ ↖ ↗ ↘ ↙ ⏻ ☰ ⋯ ★ ☆). It also writes the features that use them. Change a figure and run it again, and the derived glyphs follow
 - `derive_masters.py` makes the width masters (50, 75, 150) and a text-size twin for every display master, where small caps and old-style figures grow with the lowercase. Vertical stems and overall width hit set targets, condensed rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open
+- `build.py` converts the cubic outlines to TrueType quadratics with `quadratic.py`. It measures the error as the distance between the two shapes instead of cu2qu's same-parameter check, so it needs fewer points: at 0.7 units the worst and 99th percentile deviation from the drawing stay below cu2qu's at 1 unit, with about 6% fewer points (the o has 32 instead of 40)
 
 The generated masters are a starting point. Edit them in Glyphs like any other master, but know that `--replace` throws those edits away.
 
