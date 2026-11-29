@@ -27,3 +27,11 @@ Scored 9 on the set, running text, Thin to Black, italic and tabular in round 2.
 Rejected in round 1:
 
 - 0 1 2 at full stem: 5 on Thin to Black, "too different weights for 1, 2, 0". Full stem looked heavier than the other figures in Thin and Regular, and the cap at weight 1000 left Black 15% light
+
+## Small caps reach the alternates, figures and punctuation (2026-11-29)
+
+W, B, G and the crossbarless A have small caps, and the stylistic sets and character variants switch small caps the way they switch capitals, so smcp and c2sc run before them. c2sc also brings the figures and & ! ¡ ? ¿ % ‰ to small cap size. An accent beside a capital instead of above it, like the caron of Ľ, scales with the small cap. Rated all good on 2026-11-29.
+
+## The playground's anchors view (2026-11-29)
+
+The glyph inspector has a Glyph / Anchors switch. Anchors draws the outline at the current axes and style: square on-curve points, round off-curve handles, handle lines and dashed sidebearings, in the accent ink. Implied on-curve points between two handles are hidden. Rated all good on 2026-11-29.
