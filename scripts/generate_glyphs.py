@@ -103,6 +103,35 @@ def ellipse(cx: float, cy: float, rx: float, ry: float, filled: bool = True) -> 
     return c if filled else reverse(c)
 
 
+def arc(cx: float, cy: float, r: float, a0: float, a1: float, width: float) -> Contour:
+    """A stroke of `width` along the circle of radius `r` from angle `a0` to `a1`
+    (degrees, counter-clockwise), with flat ends."""
+    pieces = math.ceil((a1 - a0) / 90)
+    at = lambda rad, a: (cx + rad * math.cos(math.radians(a)), cy + rad * math.sin(math.radians(a)))
+
+    def curves(rad: float, start: float, end: float) -> Contour:
+        step = (end - start) / pieces
+        k = 4 / 3 * math.tan(math.radians(step) / 4) * rad
+        out = []
+        for i in range(pieces):
+            u, v = start + i * step, start + (i + 1) * step
+            (x0, y0), (x3, y3) = at(rad, u), at(rad, v)
+            su, cu = math.sin(math.radians(u)), math.cos(math.radians(u))
+            sv, cv = math.sin(math.radians(v)), math.cos(math.radians(v))
+            out.append(("curve", (x0 - k * su, y0 + k * cu), (x3 + k * sv, y3 - k * cv), (x3, y3)))
+        return out
+
+    outer, inner = r + width / 2, r - width / 2
+    contour = [("line", at(outer, a0)), *curves(outer, a0, a1), ("line", at(inner, a1)), *curves(inner, a1, a0)]
+    return contour if area(contour) > 0 else reverse(contour)
+
+
+def hollow(points: list[Pt], width: float) -> list[Contour]:
+    """A closed polygon drawn as an outline `width` thick, inside its edges."""
+    inner = min(stroke(points, 2 * width, closed=True), key=lambda c: abs(area(c)))  # type: ignore[arg-type]
+    return [polygon(points), reverse(inner)]
+
+
 def ends(contour: Contour) -> list[Pt]:
     return [s[-1] for s in contour]
 
@@ -551,23 +580,33 @@ def dagger(ctx: Ctx, double: bool) -> Drawing:
 
 
 def arrow(ctx: Ctx, angle: float, double: bool = False) -> Drawing:
-    """Arrow pointing at `angle` degrees (0 = right), upright in the italic."""
+    """Arrow pointing at `angle` degrees (0 = right), upright in the italic.
+    Diagonal arrows span the cap height, centred on it."""
     vertical = angle in (90, 270)
+    diagonal = angle % 90 != 0
     t = bar_thickness(ctx) * (ctx.V / ctx.H if vertical else 1)
-    length = 700 if not vertical else CAP
-    head = length * 0.36
-    cx, cy = (length / 2 + 70, axis(ctx)) if not vertical else (ctx.width("plus") / 2, CAP / 2)
+    length = CAP if vertical else CAP * math.sqrt(2) * 0.92 if diagonal else 700
+    head = 252 if diagonal else length * 0.36
+    if diagonal:
+        width = length / math.sqrt(2) + t + 140
+        cx, cy = width / 2, CAP / 2
+    elif vertical:
+        width = ctx.width("plus")
+        cx, cy = width / 2, CAP / 2
+    else:
+        width = length + 140
+        cx, cy = length / 2 + 70, axis(ctx)
     c, s_ = math.cos(math.radians(angle)), math.sin(math.radians(angle))
 
     def at(u, v):  # u along the arrow, v across, from the centre
         return (cx + u * c - v * s_, cy + u * s_ + v * c)
 
-    tip = length / 2
-    out = [stroke([at(-tip + (t if double else 0), 0), at(tip - t, 0)], t)]
+    tip = length / 2 - (t / math.sqrt(2) if diagonal else 0)
+    # The shaft runs into the head, past its inner corner, so no notch shows there.
+    out = [stroke([at(-tip, 0), at(tip, 0)], t)]
     for sign in ((1, -1) if double else (1,)):
         p = sign * tip
         out.append(stroke([at(p - sign * head, head), at(p, 0), at(p - sign * head, -head)], t))
-    width = length + 140 if not vertical else ctx.width("plus")
     return Drawing(width, out, upright=True)
 
 
@@ -728,6 +767,195 @@ def check(ctx: Ctx, cross: bool) -> Drawing:
     return Drawing(w + 2 * x0, out, upright=True)
 
 
+# UI and Mac key symbols -----------------------------------------------------
+
+ICON_SIDE = 70
+ICON_STROKE_MAX = CAP * 0.14
+"""Heaviest icon stroke: past it, Black symbols like ⇥ and ⇞ close up into blobs."""
+
+
+def icon(width: float, contours: list[Contour]) -> Drawing:
+    """A symbol drawn in a box from x 0 to `width`, upright in the italic."""
+    return Drawing(width + 2 * ICON_SIDE, move(contours, ICON_SIDE), upright=True)
+
+
+def icon_stroke(ctx: Ctx, cap: float = ICON_STROKE_MAX) -> float:
+    return min((ctx.V + ctx.H) / 2, cap, ICON_STROKE_MAX)
+
+
+def arrow_head_at(tip: Pt, angle: float, head: float, t: float) -> Contour:
+    """Arrowhead strokes meeting at `tip`, for an arrow pointing at `angle` degrees."""
+    back = math.radians(angle + 180)
+    arm = lambda turn: (tip[0] + head * math.cos(back + turn), tip[1] + head * math.sin(back + turn))
+    return stroke([arm(math.pi / 4), tip, arm(-math.pi / 4)], t)
+
+
+def command(ctx: Ctx) -> Drawing:
+    """⌘: a square whose extended sides run into four loops."""
+    t = icon_stroke(ctx)
+    r = (CAP - t) / 6
+    t = min(t, 0.6 * r)
+    a, cx, cy = 2 * r, CAP / 2, CAP / 2
+    c = a / 2 + r
+    out = []
+    for d in (-a / 2, a / 2):
+        out.append(stroke([(cx - c, cy + d), (cx + c, cy + d)], t))
+        out.append(stroke([(cx + d, cy - c), (cx + d, cy + c)], t))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            inward = math.degrees(math.atan2(-sy, -sx))
+            out.append(arc(cx + sx * c, cy + sy * c, r, inward + 45, inward + 315, t))
+    return icon(CAP, out)
+
+
+def option(ctx: Ctx) -> Drawing:
+    """⌥"""
+    t = icon_stroke(ctx)
+    w, h = CAP * 1.05, CAP * 0.62
+    top, bottom = CAP / 2 + h / 2, CAP / 2 - h / 2
+    return icon(w, [
+        stroke([(0, top), (0.36 * w, top), (0.68 * w, bottom), (w, bottom)], t),
+        stroke([(0.6 * w, top), (w, top)], t),
+    ])
+
+
+def shift_points(w: float, bottom: float, top: float) -> list[Pt]:
+    stem, neck = w * 0.22, top - w / 2
+    return [
+        (w / 2, top), (w, neck), (w / 2 + stem, neck), (w / 2 + stem, bottom),
+        (w / 2 - stem, bottom), (w / 2 - stem, neck), (0, neck),
+    ]
+
+
+def shift(ctx: Ctx, caps_lock: bool = False) -> Drawing:
+    """⇧, and ⇪ with a box under it."""
+    w = CAP * 0.95
+    stem = w * 0.22
+    t = icon_stroke(ctx, stem * 0.6)
+    if not caps_lock:
+        return icon(w, hollow(shift_points(w, 0, CAP), t))
+    box = [(w / 2 - stem, 0), (w / 2 + stem, 0), (w / 2 + stem, CAP * 0.2), (w / 2 - stem, CAP * 0.2)]
+    return icon(w, hollow(shift_points(w, CAP * 0.3, CAP), t) + hollow(box, t))
+
+
+def chevron(ctx: Ctx, up: bool) -> Drawing:
+    """⌃ and ⌄"""
+    t = icon_stroke(ctx)
+    w, h = CAP * 0.72, CAP * 0.33
+    cy = CAP * (0.55 if up else 0.45)
+    s_ = 1 if up else -1
+    return icon(w, [stroke([(0, cy - s_ * h / 2), (w / 2, cy + s_ * h / 2), (w, cy - s_ * h / 2)], t)])
+
+
+def escape(ctx: Ctx) -> Drawing:
+    """⎋: a circle open at the upper left, with an arrow leaving through the gap."""
+    t = icon_stroke(ctx)
+    r = (CAP - t) / 2
+    t = min(t, 0.3 * r)
+    cx = cy = CAP / 2
+    tip = (cx - r * 0.62, cy + r * 0.62)
+    return icon(CAP, [
+        arc(cx, cy, r, 160, 470, t),
+        stroke([(cx + r * 0.08, cy - r * 0.08), tip], t),
+        arrow_head_at(tip, 135, r * 0.48, t),
+    ])
+
+
+def return_key(ctx: Ctx, hooked: bool) -> Drawing:
+    """⏎ (angular) and ↩ (hooked): an arrow to the left out of a line coming down or round."""
+    t = icon_stroke(ctx)
+    w, head, low = CAP * 0.95, CAP * 0.27, CAP * 0.3
+    tip = (t / math.sqrt(2), low)
+    if hooked:
+        top = CAP * 0.86
+        r = (top - low) / 2
+        x = w - r - t / 2
+        out = [stroke([(w * 0.4, top), (x, top)], t), arc(x, (top + low) / 2, r, -90, 90, t), stroke([tip, (x, low)], t)]
+    else:
+        out = [stroke([tip, (w - t / 2, low), (w - t / 2, CAP)], t)]
+    return icon(w, out + [arrow_head_at(tip, 180, head, t)])
+
+
+def delete_key(ctx: Ctx, forward: bool) -> Drawing:
+    """⌫ and ⌦: a key cap pointing left (or right) with a cross in it."""
+    w, cy = CAP * 1.3, CAP / 2
+    point, top, bottom = CAP * 0.36, CAP * 0.86, CAP * 0.14
+    t = icon_stroke(ctx, CAP * 0.11)
+    cx, x = point + (w - point) / 2 - t / 4, CAP * 0.13
+    out = hollow([(0, cy), (point, top), (w, top), (w, bottom), (point, bottom)], t)
+    out += [stroke([(cx - x, cy - x), (cx + x, cy + x)], t), stroke([(cx - x, cy + x), (cx + x, cy - x)], t)]
+    if forward:
+        out = [reverse(c) for c in transform(out, lambda p: (w - p[0], p[1]))]
+    return icon(w, out)
+
+
+def tab(ctx: Ctx, left: bool) -> Drawing:
+    """⇥ and ⇤: an arrow against a bar."""
+    t = icon_stroke(ctx)
+    w, head, cy = CAP * 1.05, CAP * 0.3, CAP / 2
+    tip = (w - t * 1.6 - t / math.sqrt(2), cy)
+    out = [stroke([(0, cy), tip], t), arrow_head_at(tip, 0, head, t), rect(w - t, cy - head, w, cy + head)]
+    if left:
+        out = [reverse(c) for c in transform(out, lambda p: (w - p[0], p[1]))]
+    return icon(w, out)
+
+
+def eject(ctx: Ctx) -> Drawing:
+    """⏏"""
+    w = CAP * 0.95
+    return icon(w, [polygon([(0, CAP * 0.4), (w, CAP * 0.4), (w / 2, CAP)]), rect(0, 0, w, CAP * 0.2)])
+
+
+def page(ctx: Ctx, up: bool) -> Drawing:
+    """⇞ and ⇟: an arrow whose shaft is crossed by two bars."""
+    t = icon_stroke(ctx)
+    w = CAP * 0.72
+    cx, head = w / 2, (w / 2 - t / 2) * math.sqrt(2)
+    tip = (cx, CAP - t / math.sqrt(2))
+    bar = w * 0.3
+    out = [stroke([(cx, 0), tip], t), arrow_head_at(tip, 90, head, t)]
+    out += [stroke([(cx - bar, y), (cx + bar, y)], t) for y in (CAP * 0.2, CAP * 0.4)]
+    if not up:
+        out = [reverse(c) for c in transform(out, lambda p: (p[0], CAP - p[1]))]
+    return icon(w, out)
+
+
+def power(ctx: Ctx) -> Drawing:
+    """⏻: a circle open at the top with a line through the gap."""
+    t = icon_stroke(ctx)
+    cy = CAP * 0.44
+    r = cy - t / 2
+    t = min(t, 0.3 * r)
+    cx = r + t / 2
+    return icon(2 * cx, [arc(cx, cy, r, 125, 415, t), stroke([(cx, cy), (cx, CAP)], t)])
+
+
+def menu(ctx: Ctx) -> Drawing:
+    """☰"""
+    t = icon_stroke(ctx, CAP * 0.13)
+    w = CAP * 0.95
+    return icon(w, [rect(0, y - t / 2, w, y + t / 2) for y in (CAP * 0.15, CAP / 2, CAP * 0.85)])
+
+
+def midline_ellipsis(ctx: Ctx) -> Drawing:
+    """⋯: the ellipsis raised to the math axis."""
+    contours = ctx.outline("ellipsis")
+    _, y0, _, y1 = bbox(contours)
+    return Drawing(ctx.width("ellipsis"), move(contours, 0, axis(ctx) - (y0 + y1) / 2))
+
+
+def star(ctx: Ctx, filled: bool) -> Drawing:
+    """★ and ☆: five points, the inner radius 45% of the outer."""
+    r = CAP * 0.54
+    cx, cy = r, CAP / 2 - r * (1 - math.cos(math.radians(36))) / 2
+    points = [
+        (cx + rad * math.cos(math.radians(90 + 36 * i)), cy + rad * math.sin(math.radians(90 + 36 * i)))
+        for i in range(10)
+        for rad in [r if i % 2 == 0 else r * 0.45]
+    ]
+    return icon(2 * r, [polygon(points)] if filled else hollow(points, icon_stroke(ctx, CAP * 0.075)))
+
+
 CASE_GLYPHS = [
     "hyphen", "uni2010", "endash", "emdash", "parenleft", "parenright", "bracketleft", "bracketright",
     "braceleft", "braceright", "guilsinglleft", "guilsinglright", "guillemetleft", "guillemetright",
@@ -800,6 +1028,32 @@ SPECS: list[Spec] = [
     Spec("blackUpPointingTriangle", lambda c: shape(c, "up"), ("25B2",)),
     Spec("blackDownPointingTriangle", lambda c: shape(c, "down"), ("25BC",)),
     Spec("blackDiamond", lambda c: shape(c, "diamond"), ("25C6",)),
+    Spec("uni2196", lambda c: arrow(c, 135), ("2196",)),
+    Spec("uni2197", lambda c: arrow(c, 45), ("2197",)),
+    Spec("uni2198", lambda c: arrow(c, 315), ("2198",)),
+    Spec("uni2199", lambda c: arrow(c, 225), ("2199",)),
+    # UI and Mac key symbols
+    Spec("uni2318", command, ("2318",)),
+    Spec("uni2325", option, ("2325",)),
+    Spec("uni21E7", shift, ("21E7",)),
+    Spec("uni21EA", lambda c: shift(c, caps_lock=True), ("21EA",)),
+    Spec("uni2303", lambda c: chevron(c, up=True), ("2303",)),
+    Spec("uni2304", lambda c: chevron(c, up=False), ("2304",)),
+    Spec("uni238B", escape, ("238B",)),
+    Spec("uni23CE", lambda c: return_key(c, hooked=False), ("23CE",)),
+    Spec("uni21A9", lambda c: return_key(c, hooked=True), ("21A9",)),
+    Spec("uni232B", lambda c: delete_key(c, forward=False), ("232B",)),
+    Spec("uni2326", lambda c: delete_key(c, forward=True), ("2326",)),
+    Spec("uni21E5", lambda c: tab(c, left=False), ("21E5",)),
+    Spec("uni21E4", lambda c: tab(c, left=True), ("21E4",)),
+    Spec("uni23CF", eject, ("23CF",)),
+    Spec("uni21DE", lambda c: page(c, up=True), ("21DE",)),
+    Spec("uni21DF", lambda c: page(c, up=False), ("21DF",)),
+    Spec("uni23FB", power, ("23FB",)),
+    Spec("uni2630", menu, ("2630",)),
+    Spec("uni22EF", midline_ellipsis, ("22EF",)),
+    Spec("uni2605", lambda c: star(c, filled=True), ("2605",)),
+    Spec("uni2606", lambda c: star(c, filled=False), ("2606",)),
     # Contextual forms
     Spec("colon.case", lambda c: case_form(c, "colon")),
     Spec("asterisk.case", lambda c: case_form(c, "asterisk")),

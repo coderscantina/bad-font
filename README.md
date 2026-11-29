@@ -43,7 +43,7 @@ uv run scripts/build.py --static   # also the static instances
 
 Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font tools on first run.
 
-- `generate_glyphs.py` builds glyphs from Bad's own parts: tabular and old-style figures, small caps, superiors and inferiors, fractions, case forms, ± ¬ ¤ µ ª º ′ ″ † ‡, arrows, math signs, ✓ ✗ and geometric shapes. It also writes the features that use them. Change a figure and run it again, and the derived glyphs follow
+- `generate_glyphs.py` builds glyphs from Bad's own parts: tabular and old-style figures, small caps, superiors and inferiors, fractions, case forms, ± ¬ ¤ µ ª º ′ ″ † ‡, arrows, math signs, ✓ ✗, geometric shapes, and Mac key and UI symbols (⌘ ⌥ ⇧ ⇪ ⌃ ⌄ ⎋ ⏎ ↩ ⌫ ⌦ ⇥ ⇤ ⏏ ⇞ ⇟ ↖ ↗ ↘ ↙ ⏻ ☰ ⋯ ★ ☆). It also writes the features that use them. Change a figure and run it again, and the derived glyphs follow
 - `derive_masters.py` makes the width masters (50, 75, 150) and a text-size twin for every display master, where small caps and old-style figures grow with the lowercase. Vertical stems and overall width hit set targets, condensed rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open
 
 The generated masters are a starting point. Edit them in Glyphs like any other master, but know that `--replace` throws those edits away.
