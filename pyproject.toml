@@ -1,0 +1,13 @@
+[project]
+name = "bad-font"
+version = "13.1.0"
+description = "Build tooling for the Bad typeface"
+requires-python = "==3.12.*"
+dependencies = [
+    "brotli>=1.1",
+    "fontmake>=3.10",
+    "skia-pathops>=0.8",
+]
+
+[tool.uv]
+package = false

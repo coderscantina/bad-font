@@ -1,1 +1,5 @@
 .DS_Store
+.venv/
+fonts/static/
+master_ufo/
+instance_ufo/
