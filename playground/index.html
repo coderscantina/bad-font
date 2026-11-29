@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bad playground</title>
+<meta name="description" content="Try every axis, style and glyph of the Bad typeface.">
+<script src="fonts.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0e0f12;
+  --surface: #16181c;
+  --surface-2: #1f2228;
+  --surface-3: #2a2e35;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --ink: #f3f4f6;
+  --muted: #9a9fa9;
+  --faint: #60656f;
+  --accent: oklch(84.65% 0.146 208.68);
+  --accent-ink: oklch(84.65% 0.146 208.68);
+  --on-accent: #041417;
+  --guide: oklch(84.65% 0.146 208.68 / 0.55);
+  --radius: 10px;
+  --radius-sm: 7px;
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #eef0f3;
+    --surface: #ffffff;
+    --surface-2: #eceef2;
+    --surface-3: #dfe2e8;
+    --line: rgb(17 19 23 / 0.09);
+    --line-strong: rgb(17 19 23 / 0.18);
+    --ink: #111317;
+    --muted: #5b606a;
+    --faint: #9a9ea6;
+    --accent-ink: oklch(52% 0.1 208);
+    --guide: oklch(57.95% 0.1 208.18 / 0.6);
+    --shadow: 0 10px 30px rgb(17 19 23 / 0.14);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef0f3;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --surface-3: #dfe2e8;
+  --line: rgb(17 19 23 / 0.09);
+  --line-strong: rgb(17 19 23 / 0.18);
+  --ink: #111317;
+  --muted: #5b606a;
+  --faint: #9a9ea6;
+  --accent-ink: oklch(52% 0.1 208);
+  --guide: oklch(57.95% 0.1 208.18 / 0.6);
+  --shadow: 0 10px 30px rgb(17 19 23 / 0.14);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.5 "Bad UI", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body.ready main { animation: fade 90ms ease-out both; }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { body.ready main { animation: none; } }
+
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+@media (max-width: 600px) { .wrap { padding: 0 16px; } }
+
+.chrome, .label, button, h1, h2, h3 { user-select: none; -webkit-user-select: none; }
+
+header.top {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+header.top .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+.wordmark { font-weight: 900; font-size: 22px; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+nav.sections { display: flex; gap: 4px; }
+nav.sections a {
+  color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: var(--radius-sm);
+  transition: background-color 100ms, color 100ms;
+}
+nav.sections a:hover { background: var(--surface-2); color: var(--ink); }
+.top .spacer { flex: 1; }
+@media (max-width: 760px) { nav.sections { display: none; } }
+
+.segmented {
+  display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-2);
+  border-radius: var(--radius-sm); border: 1px solid var(--line);
+}
+.segmented button {
+  border: 0; background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 5px;
+  transition: background-color 100ms, color 100ms;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-pressed="true"] { background: var(--surface-3); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+
+.btn {
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+  padding: 6px 12px; border-radius: var(--radius-sm); transition: background-color 100ms, border-color 100ms;
+}
+.btn:hover { background: var(--surface-3); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+.btn.primary:hover { background: color-mix(in oklch, var(--accent) 88%, white); }
+.btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+
+section { padding: 56px 0 8px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 16px; flex-wrap: wrap; }
+h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.section-head p { margin: 0; color: var(--muted); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+
+/* Hero / tester */
+.hero { padding-top: 32px; }
+.intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.intro h1 { font-size: clamp(56px, 9vw, 120px); line-height: 0.9; font-weight: 900; letter-spacing: -0.035em; margin: 0; }
+.intro p { margin: 0; color: var(--muted); max-width: 440px; font-size: 17px; }
+.intro .facts { display: flex; gap: 28px; margin-top: 14px; }
+.facts div { display: flex; flex-direction: column-reverse; }
+.facts strong { font-size: 22px; font-weight: 700; color: var(--ink); }
+.facts span { color: var(--muted); font-size: 13px; }
+
+.controls { display: grid; gap: 14px 24px; padding: 16px; border-bottom: 1px solid var(--line); }
+.controls .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 24px; }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+.slider .label { color: var(--muted); font-size: 13px; }
+.slider output { font-size: 13px; color: var(--ink); font-weight: 600; min-width: 4.5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 2px 0; }
+select {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 5px 10px; color: var(--ink);
+}
+.features { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.features .label { color: var(--muted); font-size: 13px; margin-right: 4px; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); border-radius: 6px;
+  padding: 3px 8px; font-size: 13px; transition: background-color 100ms, color 100ms;
+}
+.chip:hover { color: var(--ink); }
+.chip[aria-pressed="true"] { background: color-mix(in oklch, var(--accent) 18%, var(--surface-2)); color: var(--ink); border-color: color-mix(in oklch, var(--accent) 45%, transparent); }
+.row .push { margin-left: auto; display: flex; gap: 8px; }
+
+.specimen, .glyph-cell, .glyph-big, .style-cell .sample, .waterfall .line {
+  font-family: "Bad Playground";
+  font-weight: var(--wght, 400);
+  font-style: var(--style, normal);
+  font-variation-settings: var(--fvs, normal);
+  font-feature-settings: var(--ffs, normal);
+}
+.specimen {
+  font-size: var(--size, 96px);
+  letter-spacing: var(--tracking, 0em);
+  line-height: var(--leading, 1.1);
+  text-align: var(--align, left);
+  text-transform: var(--case, none);
+  padding: 28px 24px 36px;
+  min-height: 280px;
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.specimen:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--line-strong); border-radius: 0 0 var(--radius) var(--radius); }
+
+/* Styles matrix */
+.styles { display: grid; gap: 1px; background: var(--line); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+.styles .width-row { background: var(--surface); display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 1px; }
+.style-cell {
+  background: var(--surface); border: 0; text-align: left; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 6px;
+  transition: background-color 100ms; min-width: 0;
+}
+.style-cell:hover { background: var(--surface-2); }
+.style-cell[aria-current="true"] { background: color-mix(in oklch, var(--accent) 12%, var(--surface)); }
+.style-cell .sample { font-size: 44px; line-height: 1; white-space: nowrap; }
+.style-cell .name { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.width-label { background: var(--surface); padding: 10px 14px; color: var(--muted); font-size: 13px; font-weight: 600; }
+
+/* Waterfall */
+.waterfall { padding: 8px 0; }
+.waterfall .item { display: grid; grid-template-columns: 56px 1fr; align-items: baseline; gap: 12px; padding: 6px 20px; border-top: 1px solid var(--line); }
+.waterfall .item:first-child { border-top: 0; }
+.waterfall .size { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.waterfall .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: var(--tracking, 0em); text-transform: var(--case, none); }
+
+/* Glyphs */
+.glyphs { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .glyphs { grid-template-columns: 1fr; } .inspector { position: static !important; order: -1; } }
+.glyph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); padding: 8px; gap: 2px; }
+.glyph-cell {
+  aspect-ratio: 1; border: 0; background: transparent; border-radius: 6px; font-size: 26px; line-height: 1;
+  display: grid; place-items: center; color: var(--ink); transition: background-color 100ms;
+}
+.glyph-cell:hover { background: var(--surface-2); }
+.glyph-cell[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.glyph-filter { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.glyph-filter input {
+  flex: 1; min-width: 160px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 10px;
+}
+.inspector { position: sticky; top: 72px; overflow: hidden; }
+.glyph-stage { position: relative; height: 340px; display: flex; justify-content: center; border-bottom: 1px solid var(--line); overflow: hidden; }
+.glyph-big { font-size: 280px; line-height: 1; position: relative; z-index: 1; margin-top: 30px; }
+.guide { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--guide); }
+.guide span { position: absolute; left: 10px; top: -18px; font-size: 11px; color: var(--muted); background: var(--surface); padding: 0 4px; }
+.guide.base { border-top-style: solid; }
+.glyph-meta { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.glyph-meta div { display: flex; flex-direction: column; min-width: 0; }
+.glyph-meta strong { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+.glyph-meta span { color: var(--muted); font-size: 13px; }
+
+footer { padding: 48px 0 64px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 24px; }
+footer a { color: var(--accent-ink); }
+.downloads { display: flex; gap: 8px; flex-wrap: wrap; }
+.downloads a { color: var(--ink); text-decoration: none; }
+
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--surface-3); color: var(--ink);
+  border: 1px solid var(--line-strong); padding: 8px 14px; border-radius: var(--radius-sm); box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transition: opacity 150ms;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header class="top chrome">
+  <div class="wrap">
+    <a class="wordmark" href="#tester">Bad</a>
+    <nav class="sections">
+      <a href="#tester">Tester</a>
+      <a href="#styles">Styles</a>
+      <a href="#waterfall">Waterfall</a>
+      <a href="#glyphs">Glyphs</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="segmented" id="theme" role="group" aria-label="Theme">
+      <button data-theme-value="auto">Auto</button>
+      <button data-theme-value="dark">Dark</button>
+      <button data-theme-value="light">Light</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap" id="tester">
+    <div class="intro">
+      <div>
+        <h1>Bad</h1>
+        <div class="facts" id="facts"></div>
+      </div>
+      <p>A geometric sans. Type into the box, drag the axes, pick a style below.</p>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <div class="row">
+          <select id="preset" aria-label="Sample text"></select>
+          <div class="segmented" id="style" role="group" aria-label="Style"></div>
+          <div class="segmented" id="align" role="group" aria-label="Alignment">
+            <button data-value="left">Left</button>
+            <button data-value="center">Center</button>
+            <button data-value="right">Right</button>
+          </div>
+          <div class="segmented" id="case" role="group" aria-label="Case">
+            <button data-value="none">Aa</button>
+            <button data-value="uppercase">AA</button>
+            <button data-value="lowercase">aa</button>
+          </div>
+          <div class="push">
+            <button class="btn" id="animate" aria-pressed="false">Animate</button>
+            <button class="btn" id="copy-css">Copy CSS</button>
+            <button class="btn" id="reset">Reset</button>
+          </div>
+        </div>
+        <div class="sliders" id="sliders"></div>
+        <div class="features" id="features"></div>
+      </div>
+      <div class="specimen" id="specimen" contenteditable="plaintext-only" spellcheck="false"></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="styles">
+    <div class="section-head">
+      <h2>Styles</h2>
+      <p>Click a style to load it into the tester.</p>
+    </div>
+    <div class="styles" id="style-grid"></div>
+  </section>
+
+  <section class="wrap" id="waterfall">
+    <div class="section-head">
+      <h2>Waterfall</h2>
+      <p>The tester text and settings, from display to caption size.</p>
+    </div>
+    <div class="card waterfall" id="waterfall-list"></div>
+  </section>
+
+  <section class="wrap" id="glyphs">
+    <div class="section-head">
+      <h2>Glyphs</h2>
+      <p id="glyph-count"></p>
+    </div>
+    <div class="glyphs">
+      <div class="card">
+        <div class="glyph-filter">
+          <input id="glyph-search" type="search" placeholder="Filter by character, name or U+ code" aria-label="Filter glyphs">
+        </div>
+        <div class="glyph-grid" id="glyph-grid" role="listbox" aria-label="Glyphs"></div>
+      </div>
+      <div class="card inspector">
+        <div class="glyph-stage" id="glyph-stage">
+          <div class="glyph-big" id="glyph-big"></div>
+        </div>
+        <div class="glyph-meta" id="glyph-meta"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Bad by Michael Wallner, an interpretation of Metropolis. Released under the <a href="https://unlicense.org">Unlicense</a>.</div>
+    <div class="downloads" id="downloads"></div>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+const FAMILY = "Bad Playground";
+const fonts = window.BAD_FONTS;
+const roman = fonts.find((f) => !f.italic);
+const italic = fonts.find((f) => f.italic);
+const metrics = roman.metrics;
+
+const PRESETS = {
+  "Star Wars": "Do. Or do not.\nThere is no try.",
+  Pangram: "Sphinx of black quartz, judge my vow.",
+  Headline: "Bad ideas, built well",
+  Alphabet: "ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\nabcdefghijklm\nnopqrstuvwxyz",
+  Figures: "0123456789\n$48.20 · 75% · 3:45 · #1138",
+  Diacritics: "Größe, Ärger, Œuvre,\nFaçade, Señor, Smørrebrød",
+  Paragraph:
+    "Bad is an interpretation of Metropolis, a geometric sans with round bowls and tight apertures. It keeps the clean construction and adds a little attitude, so it works in a product UI at 15 pixels as well as on a poster at 300.",
+};
+const DEFAULT_SIZE = { Paragraph: 32 };
+const WIDTH_NAMES = { 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed", 100: "Normal", 112.5: "SemiExpanded", 125: "Expanded" };
+const FEATURE_NAMES = {
+  kern: "Kerning", liga: "Ligatures", calt: "Contextual", ss01: "Set 1", ss02: "Set 2", ss03: "Set 3",
+  salt: "Alternates", tnum: "Tabular", pnum: "Proportional", zero: "Slashed zero", case: "Case", frac: "Fractions",
+  sups: "Superior", subs: "Inferior", ordn: "Ordinals", smcp: "Small caps", onum: "Old style",
+};
+const HIDDEN_FEATURES = new Set(["ccmp", "mark", "mkmk", "locl", "aalt"]);
+
+const axisRange = (font, tag) => font.axes.find((a) => a.tag === tag);
+
+const defaults = () => ({
+  preset: "Star Wars",
+  text: PRESETS["Star Wars"],
+  size: matchMedia("(max-width: 600px)").matches ? 56 : 120,
+  tracking: -0.02,
+  leading: 1.05,
+  align: "left",
+  case: "none",
+  italic: false,
+  axes: Object.fromEntries(roman.axes.map((a) => [a.tag, a.default])),
+  features: Object.fromEntries(allFeatures().map((f) => [f, f === "kern"])),
+});
+
+let state = defaults();
+let animating = false;
+
+function allFeatures() {
+  return [...new Set(fonts.flatMap((f) => f.features))].filter((f) => !HIDDEN_FEATURES.has(f)).sort();
+}
+const currentFont = () => (state.italic && italic ? italic : roman);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const $ = (id) => document.getElementById(id);
+
+async function loadFonts() {
+  const faces = fonts.map((f) => {
+    const wght = axisRange(f, "wght");
+    const wdth = axisRange(f, "wdth");
+    return new FontFace(FAMILY, `url(${f.src}) format("woff2")`, {
+      style: f.italic ? "italic" : "normal",
+      weight: wght ? `${wght.min} ${wght.max}` : "400",
+      stretch: wdth ? `${wdth.min}% ${wdth.max}%` : "100%",
+    });
+  });
+  await Promise.all(faces.map((face) => face.load()));
+  for (const face of faces) document.fonts.add(face);
+  const ui = new FontFace("Bad UI", `url(${roman.src}) format("woff2")`, { weight: "100 900" });
+  await ui.load();
+  document.fonts.add(ui);
+}
+
+/** Write the state into CSS custom properties; every specimen reads from them. */
+function applyStyle() {
+  const font = currentFont();
+  const root = document.documentElement.style;
+  const axes = font.axes.map((a) => [a.tag, clamp(state.axes[a.tag] ?? a.default, a.min, a.max)]);
+  root.setProperty("--fvs", axes.map(([t, v]) => `"${t}" ${round(v)}`).join(", "));
+  root.setProperty("--wght", round(state.axes.wght ?? 400));
+  root.setProperty("--style", state.italic ? "italic" : "normal");
+  const ffs = Object.entries(state.features).map(([f, on]) => `"${f}" ${on ? 1 : 0}`);
+  root.setProperty("--ffs", ffs.length ? ffs.join(", ") : "normal");
+  root.setProperty("--size", `${state.size}px`);
+  root.setProperty("--tracking", `${state.tracking}em`);
+  root.setProperty("--leading", state.leading);
+  root.setProperty("--align", state.align);
+  root.setProperty("--case", state.case);
+}
+
+const round = (v) => Math.round(v * 10) / 10;
+
+function render() {
+  applyStyle();
+  syncControls();
+  syncStyles();
+  markCurrentStyle();
+  renderWaterfall();
+  saveHash();
+}
+
+/* Controls */
+
+function slider({ id, label, min, max, step, value, format = (v) => v, onInput }) {
+  const el = document.createElement("label");
+  el.className = "slider";
+  el.innerHTML = `<span class="label"></span><output></output><input type="range">`;
+  el.querySelector(".label").textContent = label;
+  const input = el.querySelector("input");
+  const out = el.querySelector("output");
+  Object.assign(input, { min, max, step, value, id });
+  out.textContent = format(value);
+  input.addEventListener("input", () => {
+    onInput(Number(input.value));
+    render();
+  });
+  el.sync = (v) => {
+    input.value = v;
+    out.textContent = format(v);
+  };
+  return el;
+}
+
+const sliders = {};
+
+function buildSliders() {
+  const box = $("sliders");
+  box.replaceChildren();
+  const add = (key, opts) => box.append((sliders[key] = slider(opts)));
+  add("size", {
+    id: "s-size", label: "Size", min: 10, max: 320, step: 1, value: state.size, format: (v) => `${v}px`,
+    onInput: (v) => (state.size = v),
+  });
+  for (const axis of roman.axes) {
+    add(axis.tag, {
+      id: `s-${axis.tag}`, label: axis.name, min: axis.min, max: axis.max, step: axis.tag === "wght" ? 1 : 0.5,
+      value: state.axes[axis.tag], format: (v) => (axis.tag === "wdth" ? `${round(v)}%` : String(Math.round(v))),
+      onInput: (v) => (state.axes[axis.tag] = v),
+    });
+  }
+  add("tracking", {
+    id: "s-tracking", label: "Tracking", min: -0.1, max: 0.3, step: 0.005, value: state.tracking,
+    format: (v) => `${(v * 1000).toFixed(0)}`, onInput: (v) => (state.tracking = v),
+  });
+  add("leading", {
+    id: "s-leading", label: "Line height", min: 0.8, max: 2, step: 0.01, value: state.leading,
+    format: (v) => v.toFixed(2), onInput: (v) => (state.leading = v),
+  });
+}
+
+function segmented(id, getValue, setValue) {
+  const box = $(id);
+  box.addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    setValue(button.dataset.value);
+    render();
+  });
+  return () => {
+    for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.value === getValue()));
+  };
+}
+
+const segmentSyncs = [];
+
+function buildControls() {
+  const preset = $("preset");
+  for (const name of [...Object.keys(PRESETS), "Custom"]) preset.add(new Option(name, name));
+  preset.addEventListener("change", () => {
+    if (preset.value === "Custom") return;
+    state.preset = preset.value;
+    state.text = PRESETS[preset.value];
+    state.size = DEFAULT_SIZE[preset.value] ?? defaults().size;
+    $("specimen").textContent = state.text;
+    render();
+  });
+
+  const style = $("style");
+  style.innerHTML = italic
+    ? `<button data-value="roman">Roman</button><button data-value="italic">Italic</button>`
+    : `<button data-value="roman">Roman</button>`;
+  segmentSyncs.push(
+    segmented("style", () => (state.italic ? "italic" : "roman"), (v) => (state.italic = v === "italic")),
+    segmented("align", () => state.align, (v) => (state.align = v)),
+    segmented("case", () => state.case, (v) => (state.case = v)),
+  );
+
+  const features = $("features");
+  const list = allFeatures();
+  features.hidden = list.length === 0;
+  features.innerHTML = `<span class="label">Features</span>`;
+  for (const f of list) {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.dataset.feature = f;
+    chip.textContent = FEATURE_NAMES[f] ?? f;
+    chip.title = f;
+    chip.addEventListener("click", () => {
+      state.features[f] = !state.features[f];
+      render();
+    });
+    features.append(chip);
+  }
+
+  const specimen = $("specimen");
+  specimen.textContent = state.text;
+  specimen.addEventListener("input", () => {
+    state.text = specimen.innerText;
+    state.preset = "Custom";
+    render();
+  });
+
+  $("reset").addEventListener("click", () => {
+    stopAnimation();
+    state = defaults();
+    specimen.textContent = state.text;
+    render();
+  });
+  $("animate").addEventListener("click", () => (animating ? stopAnimation() : startAnimation()));
+  $("copy-css").addEventListener("click", copyCss);
+}
+
+function syncControls() {
+  sliders.size.sync(state.size);
+  sliders.tracking.sync(state.tracking);
+  sliders.leading.sync(state.leading);
+  for (const axis of roman.axes) sliders[axis.tag].sync(state.axes[axis.tag]);
+  for (const sync of segmentSyncs) sync();
+  $("preset").value = state.preset in PRESETS ? state.preset : "Custom";
+  for (const chip of $("features").querySelectorAll(".chip")) chip.setAttribute("aria-pressed", String(!!state.features[chip.dataset.feature]));
+  $("animate").setAttribute("aria-pressed", String(animating));
+}
+
+function copyCss() {
+  const font = currentFont();
+  const lines = [
+    `font-family: "Bad";`,
+    `font-size: ${state.size}px;`,
+    state.axes.wght !== undefined && `font-weight: ${Math.round(state.axes.wght)};`,
+    state.axes.wdth !== undefined && `font-stretch: ${round(state.axes.wdth)}%;`,
+    state.italic && `font-style: italic;`,
+    state.tracking && `letter-spacing: ${state.tracking}em;`,
+    `line-height: ${state.leading};`,
+    ...font.axes.filter((a) => !["wght", "wdth"].includes(a.tag)).map((a) => `font-variation-settings: "${a.tag}" ${round(state.axes[a.tag])};`),
+  ].filter(Boolean);
+  navigator.clipboard.writeText(lines.join("\n")).then(() => toast("CSS copied"), () => toast("Copy failed"));
+}
+
+let toastTimer;
+function toast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1400);
+}
+
+/* Animation: sweep every axis along its own sine, so weight and width never line up. */
+let frame;
+function startAnimation() {
+  animating = true;
+  const start = performance.now();
+  const from = { ...state.axes };
+  const tick = (now) => {
+    const t = (now - start) / 1000;
+    roman.axes.forEach((axis, i) => {
+      const mid = (axis.min + axis.max) / 2;
+      const amp = (axis.max - axis.min) / 2;
+      const phase = Math.asin(clamp((from[axis.tag] - mid) / amp || 0, -1, 1));
+      state.axes[axis.tag] = mid + amp * Math.sin(phase + t * (0.9 + i * 0.37));
+    });
+    render();
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  syncControls();
+}
+function stopAnimation() {
+  animating = false;
+  cancelAnimationFrame(frame);
+  for (const tag in state.axes) state.axes[tag] = round(state.axes[tag]);
+  render();
+}
+
+/* Styles matrix */
+
+function buildStyles() {
+  const grid = $("style-grid");
+  const instances = (italic && state.italic ? italic : roman).instances;
+  const widths = [...new Set(instances.map((i) => i.coords.wdth ?? 100))].sort((a, b) => b - a);
+  grid.replaceChildren();
+  for (const width of widths) {
+    if (widths.length > 1) {
+      const label = document.createElement("div");
+      label.className = "width-label";
+      label.textContent = WIDTH_NAMES[width] ?? `Width ${width}`;
+      grid.append(label);
+    }
+    const row = document.createElement("div");
+    row.className = "width-row";
+    for (const inst of instances.filter((i) => (i.coords.wdth ?? 100) === width)) {
+      const cell = document.createElement("button");
+      cell.className = "style-cell";
+      cell.dataset.coords = JSON.stringify(inst.coords);
+      const fvs = Object.entries(inst.coords).map(([t, v]) => `"${t}" ${v}`).join(", ");
+      cell.innerHTML = `<span class="sample">Ag</span><span class="name"></span>`;
+      const sample = cell.querySelector(".sample");
+      sample.style.fontVariationSettings = fvs;
+      sample.style.fontWeight = inst.coords.wght;
+      cell.querySelector(".name").textContent = inst.name;
+      cell.addEventListener("click", () => {
+        stopAnimation();
+        Object.assign(state.axes, inst.coords);
+        render();
+        document.getElementById("tester").scrollIntoView();
+      });
+      row.append(cell);
+    }
+    grid.append(row);
+  }
+  markCurrentStyle();
+}
+
+function markCurrentStyle() {
+  for (const cell of document.querySelectorAll(".style-cell")) {
+    const coords = JSON.parse(cell.dataset.coords);
+    const current = Object.entries(coords).every(([t, v]) => Math.abs((state.axes[t] ?? v) - v) < 0.5);
+    cell.setAttribute("aria-current", String(current));
+  }
+}
+
+let lastStylesItalic = null;
+function syncStyles() {
+  if (lastStylesItalic === state.italic) return;
+  lastStylesItalic = state.italic;
+  buildStyles();
+}
+
+/* Waterfall */
+
+const WATERFALL = [96, 72, 56, 44, 32, 24, 18, 15, 13, 11];
+function buildWaterfall() {
+  const list = $("waterfall-list");
+  list.replaceChildren(
+    ...WATERFALL.map((size) => {
+      const item = document.createElement("div");
+      item.className = "item";
+      item.innerHTML = `<span class="size chrome">${size}</span><span class="line" style="font-size:${size}px"></span>`;
+      return item;
+    }),
+  );
+}
+let lastWaterfallText;
+function renderWaterfall() {
+  const text = state.text.replace(/\s*\n\s*/g, " ").trim() || PRESETS.Pangram;
+  if (text === lastWaterfallText) return;
+  lastWaterfallText = text;
+  for (const line of $("waterfall-list").querySelectorAll(".line")) line.textContent = text;
+}
+
+/* Glyphs */
+
+let selectedGlyph = null;
+function buildGlyphs() {
+  const grid = $("glyph-grid");
+  const glyphs = roman.glyphs.filter(([cp]) => cp > 32 && cp !== 160 && cp !== 173);
+  $("glyph-count").textContent = `${roman.glyphs.length} characters. Pick one to see it against the vertical metrics.`;
+  grid.replaceChildren(
+    ...glyphs.map(([cp, name]) => {
+      const cell = document.createElement("button");
+      cell.className = "glyph-cell";
+      cell.setAttribute("role", "option");
+      cell.textContent = String.fromCodePoint(cp);
+      cell.dataset.cp = cp;
+      cell.dataset.search = `${String.fromCodePoint(cp)} ${name} u+${cp.toString(16).padStart(4, "0")}`.toLowerCase();
+      cell.title = name;
+      cell.addEventListener("click", () => selectGlyph(cp, name));
+      return cell;
+    }),
+  );
+  $("glyph-search").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    for (const cell of grid.children) cell.hidden = q !== "" && !cell.dataset.search.includes(q) && cell.textContent !== e.target.value.trim();
+  });
+  grid.addEventListener("keydown", moveGlyphFocus);
+
+  const stage = $("glyph-stage");
+  const size = 280;
+  const top = 30;
+  const asc = metrics.ascender;
+  const guides = [
+    ["Ascender", asc],
+    ["Cap height", metrics.capHeight],
+    ["x-height", metrics.xHeight],
+    ["Baseline", 0],
+    ["Descender", metrics.descender],
+  ];
+  for (const [label, value] of guides) {
+    const g = document.createElement("div");
+    g.className = `guide${value === 0 ? " base" : ""}`;
+    g.style.top = `${top + ((asc - value) / metrics.upm) * size}px`;
+    g.innerHTML = `<span>${label} ${value}</span>`;
+    stage.append(g);
+  }
+  const first = glyphs.find(([cp]) => cp === 0x61) ?? glyphs[0];
+  selectGlyph(...first);
+}
+
+function selectGlyph(cp, name) {
+  selectedGlyph = cp;
+  $("glyph-big").textContent = String.fromCodePoint(cp);
+  for (const cell of $("glyph-grid").children) cell.setAttribute("aria-selected", String(Number(cell.dataset.cp) === cp));
+  const meta = [
+    [name, "Name"],
+    [`U+${cp.toString(16).toUpperCase().padStart(4, "0")}`, "Unicode"],
+  ];
+  $("glyph-meta").replaceChildren(
+    ...meta.map(([value, label]) => {
+      const d = document.createElement("div");
+      d.innerHTML = `<strong></strong><span></span>`;
+      d.querySelector("strong").textContent = value;
+      d.querySelector("span").textContent = label;
+      return d;
+    }),
+  );
+}
+
+function moveGlyphFocus(e) {
+  const keys = { ArrowLeft: -1, ArrowRight: 1 };
+  const cells = [...$("glyph-grid").children].filter((c) => !c.hidden);
+  const i = cells.indexOf(document.activeElement);
+  if (i < 0) return;
+  const perRow = Math.max(1, Math.round($("glyph-grid").clientWidth / cells[0].offsetWidth));
+  const step = keys[e.key] ?? (e.key === "ArrowDown" ? perRow : e.key === "ArrowUp" ? -perRow : 0);
+  if (!step) return;
+  e.preventDefault();
+  const next = cells[clamp(i + step, 0, cells.length - 1)];
+  next.focus();
+  next.click();
+}
+
+/* Facts, downloads, theme, URL state */
+
+function buildFacts() {
+  const styles = fonts.reduce((n, f) => n + f.instances.length, 0);
+  const facts = [
+    [styles, "Named styles"],
+    [roman.axes.length + (italic ? 1 : 0), "Axes"],
+    [roman.glyphs.length, "Characters"],
+  ];
+  $("facts").innerHTML = facts.map(([v, l]) => `<div><span>${l}</span><strong>${v}</strong></div>`).join("");
+  $("downloads").innerHTML = fonts
+    .flatMap((f) => [
+      [`../fonts/variable/${f.file}`, f.file],
+      [`../fonts/webfonts/${f.file.replace(/\.ttf$/, ".woff2")}`, f.file.replace(/\.ttf$/, ".woff2")],
+    ])
+    .map(([href, label]) => `<a class="btn" href="${encodeURI(href)}" download>${label}</a>`)
+    .join("");
+}
+
+function setupTheme() {
+  const box = $("theme");
+  let theme = "auto";
+  try { theme = localStorage.getItem("bad-theme") ?? "auto"; } catch {}
+  const apply = () => {
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.dataset.theme = theme;
+    for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.themeValue === theme));
+  };
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    theme = b.dataset.themeValue;
+    try { localStorage.setItem("bad-theme", theme); } catch {}
+    apply();
+  });
+  apply();
+}
+
+let hashTimer;
+function saveHash() {
+  if (animating) return;
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => {
+    const p = new URLSearchParams();
+    const d = defaults();
+    for (const key of ["size", "tracking", "leading", "align", "case"]) if (state[key] !== d[key]) p.set(key, state[key]);
+    if (state.italic) p.set("italic", "1");
+    for (const [t, v] of Object.entries(state.axes)) if (v !== d.axes[t]) p.set(t, round(v));
+    const off = Object.entries(state.features).filter(([f, on]) => on !== d.features[f]).map(([f]) => f);
+    if (off.length) p.set("features", off.join(","));
+    if (state.preset !== d.preset) p.set("preset", state.preset);
+    if (state.preset === "Custom") p.set("text", state.text);
+    history.replaceState(null, "", p.size ? `#${p}` : location.pathname);
+  }, 200);
+}
+
+function loadHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const num = (k) => (p.has(k) && Number.isFinite(Number(p.get(k))) ? Number(p.get(k)) : undefined);
+  state.size = clamp(num("size") ?? state.size, 10, 320);
+  state.tracking = num("tracking") ?? state.tracking;
+  state.leading = num("leading") ?? state.leading;
+  if (["left", "center", "right"].includes(p.get("align"))) state.align = p.get("align");
+  if (["none", "uppercase", "lowercase"].includes(p.get("case"))) state.case = p.get("case");
+  state.italic = p.get("italic") === "1" && !!italic;
+  for (const a of roman.axes) if (num(a.tag) !== undefined) state.axes[a.tag] = clamp(num(a.tag), a.min, a.max);
+  for (const f of (p.get("features") ?? "").split(",")) if (f in state.features) state.features[f] = !state.features[f];
+  const preset = p.get("preset");
+  if (preset in PRESETS) Object.assign(state, { preset, text: PRESETS[preset] });
+  if (preset === "Custom" && p.has("text")) Object.assign(state, { preset, text: p.get("text") });
+}
+
+async function main() {
+  setupTheme();
+  loadHash();
+  buildSliders();
+  buildControls();
+  buildFacts();
+  buildWaterfall();
+  buildGlyphs();
+  await loadFonts();
+  render();
+  document.body.classList.add("ready");
+}
+
+main();
+</script>
+</body>
+</html>

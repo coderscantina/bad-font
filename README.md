@@ -8,6 +8,7 @@ Bad is a geometric sans by Michael Wallner, an interpretation of Metropolis.
 - `fonts/variable/`: variable TTFs, named by their axes
 - `fonts/webfonts/`: the same fonts as woff2
 - `fonts/static/`: one TTF per named instance, built on demand and not committed
+- `playground/index.html`: type tester, styles, waterfall and glyph inspector. Open it straight from disk; `fonts.js` next to it is written by the build
 
 ## Building
 
