@@ -14,10 +14,15 @@ two interpolations of the existing masters:
   vertical metrics stay untouched
 
 Italic masters are deslanted before the mix and slanted back afterwards, so the
-slant angle survives. This is a starting point for the condensed design, not
-the finished thing: round letters, diagonals and dense glyphs need a look by
-eye. Running it again only works with --replace, which throws away the
-condensed masters, including any manual edits to them.
+slant angle survives. Afterwards each condensed outline gets two clean-ups:
+smooth nodes whose tangent the mix bent get their handles realigned, and
+handles at curve extremes grow by CURVE_TENSION so rounds get straighter sides.
+Dense glyphs listed in GLYPH_WIDTH_RATIO condense less, so their counters stay
+open.
+
+This is a starting point for the condensed design, not the finished thing. Look
+at it by eye and edit it in Glyphs. Running it again only works with --replace,
+which throws away the condensed masters, including any manual edits to them.
 """
 
 import argparse
@@ -29,6 +34,7 @@ from pathlib import Path
 
 import glyphsLib
 from glyphsLib.classes import GSFont, GSFontMaster, GSInstance, GSLayer
+from glyphsLib.types import Point
 
 CONDENSED = 75
 SEMICONDENSED = 87.5
@@ -36,6 +42,13 @@ NORMAL = 100
 
 WIDTH_RATIO = 0.78
 """Average lowercase advance of a condensed master relative to its normal master."""
+
+CURVE_TENSION = 1.12
+"""Handle lengths at curve extremes grow by this factor, so condensed rounds get
+straighter sides instead of reading as squeezed ovals."""
+
+GLYPH_WIDTH_RATIO = {name: 0.86 for name in ("percent", "perthousand", "at", "copyright", "registered", "OE", "oe")}
+"""Dense glyphs whose counters close up at the full ratio; they condense less."""
 
 STEM_KEEP = {100: 0.97, 400: 0.93, 900: 0.85}
 """Condensed vertical stem relative to normal, per master weight. Heavier
@@ -79,10 +92,10 @@ def lowercase_advance(font: GSFont, master_id: str) -> float:
     return sum(master_layer(font.glyphs[c], master_id).width for c in "abcdefghijklmnopqrstuvwxyz") / 26
 
 
-def solve(model: WeightModel, weight: float, stems: dict[str, float], advances: dict[str, float]) -> tuple[float, float]:
+def solve(model: WeightModel, weight: float, stems: dict[str, float], advances: dict[str, float], width_ratio: float) -> tuple[float, float]:
     """Find the x weight and x scale so both stem and width land on target."""
     target_stem = model.value(weight, stems) * STEM_KEEP[weight]
-    target_advance = model.value(weight, advances) * WIDTH_RATIO
+    target_advance = model.value(weight, advances) * width_ratio
     goal = target_stem / target_advance
     ratio = lambda w: model.value(w, stems) / model.value(w, advances)
     lo, hi = min(model.weights) - 1000, max(model.weights) + 1000
@@ -119,13 +132,75 @@ def derive_layer(glyph, model: WeightModel, base: GSFontMaster, new_id: str, x_f
             node.position = mix_point(xs, node.position.y, x_factors, scale, slant)
     for a, anchor in enumerate(layer.anchors):
         xs = {mid: tuple(_anchor(l, anchor.name).position) for mid, l in others.items()}
-        anchor.position = mix_point(xs, anchor.position.y, x_factors, scale, slant)
+        anchor.position = Point(*mix_point(xs, anchor.position.y, x_factors, scale, slant))
     for c, component in enumerate(layer.components):
         xs = {mid: tuple(l.components[c].transform[4:6]) for mid, l in others.items()}
         tx, ty = mix_point(xs, component.transform[5], x_factors, scale, slant)
         component.transform = (*component.transform[:4], tx, ty)
+    for path in layer.paths:
+        smooth_corners(path)
+        tighten_curves(path, slant)
     layer.width = round(scale * sum(f * l.width for mid, f in x_factors.items() for l in [others[mid]]))
     return layer
+
+
+def smooth_corners(path) -> None:
+    """Mixing x and y from different weights can bend the tangent at a smooth
+    node. Put its handles back on one line, keeping their lengths."""
+    nodes = path.nodes
+    for i, node in enumerate(nodes):
+        if not node.smooth or node.type == "offcurve":
+            continue
+        prev, next_ = nodes[i - 1], nodes[(i + 1) % len(nodes)]
+        if prev.type == "offcurve" and next_.type == "offcurve":
+            tangent = _unit(next_, node) - _unit(prev, node)
+            _place(prev, node, -tangent)
+            _place(next_, node, tangent)
+        elif prev.type == "offcurve" or next_.type == "offcurve":
+            # Curve meets line: the handle continues the line through the node.
+            handle, line = (prev, next_) if prev.type == "offcurve" else (next_, prev)
+            _place(handle, node, -_unit(line, node))
+
+
+def tighten_curves(path, slant: float) -> None:
+    """Lengthen handles that leave an on-curve point horizontally or (in the
+    deslanted design) vertically."""
+    nodes = path.nodes
+    count = len(nodes)
+    upright = lambda n: (n.position.x - n.position.y * slant, n.position.y)
+    for i, node in enumerate(nodes):
+        if node.type != "offcurve":
+            continue
+        for anchor_index in (i - 1, (i + 1) % count):
+            anchor = nodes[anchor_index]
+            if anchor.type == "offcurve":
+                continue
+            (hx, hy), (ax, ay) = upright(node), upright(anchor)
+            dx, dy = hx - ax, hy - ay
+            vertical, horizontal = abs(dx) < 1 and dy, abs(dy) < 1 and dx
+            if not (vertical or horizontal):
+                continue
+            # The other handle of the same segment caps how far this one may grow.
+            ox, oy = upright(nodes[(i + 1) % count] if anchor_index == i - 1 else nodes[i - 1])
+            room = abs(ox - ax) if horizontal else abs(oy - ay)
+            grow = min(CURVE_TENSION, 0.95 * room / abs(dx if horizontal else dy))
+            if grow > 1:
+                px, py = node.position.x - anchor.position.x, node.position.y - anchor.position.y
+                node.position = Point(round(anchor.position.x + px * grow), round(anchor.position.y + py * grow))
+            break
+
+
+def _unit(point, origin) -> complex:
+    d = complex(point.position.x - origin.position.x, point.position.y - origin.position.y)
+    return d / abs(d) if d else 0j
+
+
+def _place(handle, node, direction: complex) -> None:
+    if not direction:
+        return
+    length = math.hypot(handle.position.x - node.position.x, handle.position.y - node.position.y)
+    target = complex(node.position.x, node.position.y) + direction / abs(direction) * length
+    handle.position = Point(round(target.real), round(target.imag))
 
 
 def compatible(a: GSLayer, b: GSLayer) -> bool:
@@ -158,10 +233,13 @@ def derive_kerning(font: GSFont, x_factors: dict[str, float], scale: float) -> d
 
 def add_condensed_master(font: GSFont, model: WeightModel, base: GSFontMaster, stems: dict, advances: dict) -> GSFontMaster:
     weight = base.axes[0]
-    x_weight, scale = solve(model, weight, stems, advances)
-    x_factors = model.factors(x_weight)
     slant = math.tan(math.radians(base.italicAngle or 0))
-    print(f"  {base.name}: x from weight {x_weight:.0f}, scaled {scale:.3f}")
+    mixes = {}
+    for ratio in {WIDTH_RATIO, *GLYPH_WIDTH_RATIO.values()}:
+        x_weight, scale = solve(model, weight, stems, advances, ratio)
+        mixes[ratio] = (model.factors(x_weight), scale)
+        print(f"  {base.name} at {ratio:.0%} width: x from weight {x_weight:.0f}, scaled {scale:.3f}")
+    x_factors, scale = mixes[WIDTH_RATIO]
 
     master = copy.deepcopy(base, {id(font): font})
     master.id = str(uuid.uuid4()).upper()
@@ -174,7 +252,8 @@ def add_condensed_master(font: GSFont, model: WeightModel, base: GSFontMaster, s
     font.masters.append(master)
 
     for glyph in font.glyphs:
-        glyph.layers.append(derive_layer(glyph, model, base, master.id, x_factors, scale, slant))
+        glyph_factors, glyph_scale = mixes[GLYPH_WIDTH_RATIO.get(glyph.name, WIDTH_RATIO)]
+        glyph.layers.append(derive_layer(glyph, model, base, master.id, glyph_factors, glyph_scale, slant))
     font.kerning[master.id] = derive_kerning(font, x_factors, scale)
     return master
 

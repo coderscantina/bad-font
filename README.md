@@ -28,7 +28,7 @@ uv run scripts/build.py --static   # also the static instances
 
 ## Condensed masters
 
-The condensed masters were generated from the normal ones with `scripts/derive_width.py`. Vertical stems and overall width hit set targets, and all vertical metrics and horizontal stems stay as they were. They are a starting point. Edit them in Glyphs like any other master. Running the script again with `--replace` throws those edits away.
+The condensed masters were generated from the normal ones with `scripts/derive_width.py`. Vertical stems and overall width hit set targets, and all vertical metrics and horizontal stems stay as they were. Rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open. They are a starting point. Edit them in Glyphs like any other master. Running the script again with `--replace` throws those edits away.
 
 ## License
 
