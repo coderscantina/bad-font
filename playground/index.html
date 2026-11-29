@@ -532,7 +532,7 @@ function buildControls() {
     const chip = document.createElement("button");
     chip.className = "chip";
     chip.dataset.feature = f;
-    chip.textContent = FEATURE_NAMES[f] ?? f;
+    chip.textContent = fonts.map((font) => font.featureNames[f]).find(Boolean) ?? FEATURE_NAMES[f] ?? f;
     chip.title = f;
     chip.addEventListener("click", () => {
       state.features[f] = !state.features[f];

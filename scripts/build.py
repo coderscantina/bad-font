@@ -82,11 +82,12 @@ def playground_entry(ttf: Path, woff2: Path) -> dict:
     font = TTFont(ttf)
     names = font["name"]
     os2 = font["OS/2"]
-    features = {
-        record.FeatureTag
-        for table in ("GSUB", "GPOS")
-        if table in font
-        for record in font[table].table.FeatureList.FeatureRecord
+    records = [record for table in ("GSUB", "GPOS") if table in font for record in font[table].table.FeatureList.FeatureRecord]
+    features = {record.FeatureTag for record in records}
+    feature_names = {
+        record.FeatureTag: names.getDebugName(record.Feature.FeatureParams.UINameID)
+        for record in records
+        if getattr(record.Feature.FeatureParams, "UINameID", None)
     }
     return {
         "file": ttf.name,
@@ -99,6 +100,7 @@ def playground_entry(ttf: Path, woff2: Path) -> dict:
             {"name": names.getDebugName(i.subfamilyNameID), "coords": i.coordinates} for i in font["fvar"].instances
         ],
         "features": sorted(features),
+        "featureNames": feature_names,
         "metrics": {
             "upm": font["head"].unitsPerEm,
             "ascender": os2.sTypoAscender,
