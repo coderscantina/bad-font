@@ -23,9 +23,10 @@ condensed masters handles at curve extremes grow (see curve_tension) so rounds
 get straighter sides. DENSE_GLYPHS condense less, so their counters stay open.
 
 Optical size: every display master (source and width) gets a text twin at
-opsz TEXT. Its lowercase is TEXT_XHEIGHT taller between baseline and x-height,
-with ascenders, descenders and capitals unchanged, marks above the lowercase
-moved up to match, and every spacing glyph gets TEXT_SPACING more on each side.
+opsz TEXT. Its lowercase, small caps and old-style figures are TEXT_XHEIGHT
+taller between baseline and x-height, with ascenders, descenders and capitals
+unchanged, marks above the lowercase moved up to match, and every spacing glyph
+gets TEXT_SPACING more on each side.
 Browsers pick the text master for small sizes on their own (font-optical-sizing).
 
 This is a starting point, not the finished thing. Look at it by eye and edit it
@@ -329,7 +330,13 @@ def remove_derived(font: GSFont) -> None:
     font.instances = [i for i in font.instances if i.axes[1] == NORMAL]
 
 
+X_HEIGHT_SUFFIXES = ("sc", "osf", "tosf")
+"""Glyphs that follow the x-height like the lowercase: small caps and old-style figures."""
+
+
 def is_lowercase(name: str) -> bool:
+    if name.rsplit(".", 1)[-1] in X_HEIGHT_SUFFIXES:
+        return True
     info = get_glyph(name.split(".")[0])
     return info.category == "Letter" and info.subCategory is None and bool(info.unicode) and chr(int(info.unicode, 16)).islower()
 

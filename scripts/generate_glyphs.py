@@ -3,8 +3,9 @@
     uv run scripts/generate_glyphs.py sources/Bad.glyphs sources/Bad-Italic.glyphs
     uv run scripts/derive_masters.py --replace sources/Bad.glyphs sources/Bad-Italic.glyphs
 
-Writes every glyph in SPECS into the normal-width masters, replacing an earlier
-generated version, and sets the OpenType features that use them. The derived
+Writes every glyph in SPECS, plus a small cap for every capital, into the
+normal-width masters, replacing an earlier generated version, and sets the
+OpenType features and small cap kerning that use them. The derived
 width and optical size masters then come from derive_masters.py.
 
 Shapes are built in deslanted coordinates (x - y * tan(italic angle)) from the
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import Callable
 
 import glyphsLib
+from glyphsLib.glyphdata import get_glyph
 from glyphsLib.classes import GSComponent, GSFeature, GSFont, GSFontMaster, GSGlyph, GSLayer, GSNode, GSPath
 from glyphsLib.types import Point
 
@@ -245,7 +247,7 @@ class Spec:
     draw: Callable[[Ctx], Drawing]
     unicodes: tuple[str, ...] = ()
     italic: bool = True  # also generate in the italic source
-    kerning_like: str | None = None
+    groups: tuple[str, str] | None = None  # left and right kerning group
 
 
 def tabular(ctx: Ctx, name: str, base: str) -> Drawing:
@@ -253,7 +255,7 @@ def tabular(ctx: Ctx, name: str, base: str) -> Drawing:
     width, _ = tabular_metrics(ctx)
     x0, _, x1, _ = bbox(ctx.outline(base))
     drawing = Drawing(width, components=[(base, (width - (x1 - x0)) / 2 - x0, 0)])
-    if base == "one":
+    if base.split(".")[0] == "one":
         # A foot fills the wide tabular slot the way a slab would.
         stem_right = x1
         stem_mid = stem_right - ctx.V / 2 + (width - (x1 - x0)) / 2 - x0
@@ -284,11 +286,17 @@ INFERIOR_BASELINE = -130
 SMALL_PAD = 14
 
 
-def small(ctx: Ctx, name: str, baseline: float) -> Drawing:
-    weight = min(ctx.weight_for_stem(SMALL_STEM * ctx.V / SMALL_SCALE), MAX_SOURCE_WEIGHT)
+def small(
+    ctx: Ctx, name: str, baseline: float,
+    scale: float = SMALL_SCALE, stem: float = SMALL_STEM, pad: float = SMALL_PAD,
+) -> Drawing:
+    """The glyph scaled by `scale`, drawn from the weight whose scaled stem is `stem`
+    of the master's. Past MAX_SOURCE_WEIGHT extrapolation closes counters, so Black
+    small caps and old-style figures come out a little lighter than its lowercase."""
+    weight = min(ctx.weight_for_stem(stem * ctx.V / scale), MAX_SOURCE_WEIGHT)
     contours, width = ctx.outline_at(name, weight)
-    contours = transform(contours, lambda p: (p[0] * SMALL_SCALE + SMALL_PAD, p[1] * SMALL_SCALE + baseline))
-    return Drawing(width * SMALL_SCALE + 2 * SMALL_PAD, contours)
+    contours = transform(contours, lambda p: (p[0] * scale + pad, p[1] * scale + baseline))
+    return Drawing(width * scale + 2 * pad, contours)
 
 
 def shifted(ctx: Ctx, base: str, dy: float) -> Drawing:
@@ -303,6 +311,123 @@ def ordinal(ctx: Ctx, letter: str) -> Drawing:
     gap = t * 1.4
     d.contours.append(rect(x0, y0 - gap - t, x1, y0 - gap))
     return d
+
+
+# Old-style figures -----------------------------------------------------------
+
+OLDSTYLE_SCALE = XHEIGHT / CAP
+OLDSTYLE_DESCENDING = ("three", "four", "five", "seven", "nine")
+OLDSTYLE_ASCENDING = ("six", "eight")
+
+
+def oldstyle(ctx: Ctx, base: str) -> Drawing:
+    """0 1 2 shrink to x-height with lowercase stems, 3 4 5 7 9 drop so their top
+    meets the x-height, 6 and 8 stay as they are."""
+    figure = base.split(".")[0]
+    # Outlines, not components, so the text optical size can raise them with the x-height.
+    if figure in OLDSTYLE_ASCENDING:
+        return Drawing(ctx.width(base), ctx.outline(base))
+    if figure in OLDSTYLE_DESCENDING:
+        return Drawing(ctx.width(base), move(ctx.outline(base), 0, XHEIGHT - CAP))
+    return small(ctx, base, 0, scale=OLDSTYLE_SCALE, stem=1)
+
+
+# Small caps -------------------------------------------------------------------
+
+SC_SCALE = 529 / CAP
+"""Small caps are capitals scaled so their flat tops meet the x-height overshoot (529)."""
+SC_PAD = 18
+"""Units added to each side, so small caps space a little looser than scaled capitals."""
+
+
+def is_mark(name: str) -> bool:
+    return get_glyph(name.split(".")[0]).category == "Mark"
+
+
+def capitals(font: GSFont) -> dict[str, str]:
+    """Exported capital -> name of its small cap: the lowercase name plus .sc."""
+    by_unicode = {g.unicode: g.name for g in font.glyphs if g.unicode}
+    out = {}
+    for g in font.glyphs:
+        if not (g.export and g.name[0].isupper() and "." not in g.name) or is_mark(g.name):
+            continue
+        lower = g.unicode and chr(int(g.unicode, 16)).lower()
+        name = by_unicode.get(f"{ord(lower):04X}") if lower and len(lower) == 1 else None
+        out[g.name] = f"{name or g.name.lower()}.sc"
+    return out
+
+
+def small_cap(ctx: Ctx, cap: str, names: dict[str, str]) -> Drawing:
+    """A capital at small cap size. Accented capitals become the small cap base
+    plus the same accents, set as low as on the lowercase."""
+    layer = master_layer(ctx.font.glyphs[cap], ctx.master.id)
+    bases = [c for c in layer.components if not is_mark(c.name)]
+    if layer.paths or len(bases) != 1 or bases[0].name not in names:
+        return small(ctx, cap, 0, scale=SC_SCALE, stem=1, pad=SC_PAD)
+    width = ctx.width(cap) * SC_SCALE + 2 * SC_PAD
+    drawing = Drawing(width)
+    for c in layer.components:
+        tx, ty = c.transform[4] - c.transform[5] * ctx.slant, c.transform[5]
+        if c is bases[0]:
+            drawing.components.append((names[c.name], tx * SC_SCALE, ty * SC_SCALE))
+            continue
+        x0, y0, x1, _ = bbox(ctx.outline(c.name))
+        centre = (x0 + x1) / 2
+        dy = ty - CAP * (1 - SC_SCALE) if y0 + ty > CAP / 2 else ty
+        drawing.components.append((c.name, (tx + centre) * SC_SCALE + SC_PAD - centre, dy))
+    return drawing
+
+
+def small_cap_specs(font: GSFont) -> list[Spec]:
+    names = capitals(font)
+    specs = []
+    for cap, sc in names.items():
+        glyph = font.glyphs[cap]
+        groups = (glyph.leftKerningGroup, glyph.rightKerningGroup)
+        specs.append(Spec(sc, lambda c, cap=cap: small_cap(c, cap, names), groups=tuple(f"{g}.sc" if g else None for g in groups)))
+    return specs
+
+
+def small_cap_kerning(font: GSFont, masters: list[GSFontMaster], caps: list[str]) -> None:
+    """Kern small caps like the capitals, scaled: with each other, with
+    punctuation, and after a capital. Replaces earlier small cap pairs."""
+    is_sc = lambda key: key.endswith(".sc")
+    lower = {g.name for g in font.glyphs if g.name[0].islower() and get_glyph(g.name.split(".")[0]).category == "Letter"}
+    left_caps = {font.glyphs[c].rightKerningGroup for c in caps} - {None}
+    right_caps = {font.glyphs[c].leftKerningGroup for c in caps} - {None}
+    lower_groups = {font.glyphs[n].leftKerningGroup for n in lower} | {font.glyphs[n].rightKerningGroup for n in lower}
+
+    def side(key: str, prefix: str, cap_groups: set[str]) -> tuple[str | None, bool]:
+        """(small cap key or None, whether this side is a lowercase letter)."""
+        group = key[len(prefix):] if key.startswith(prefix) else None
+        if group in cap_groups:
+            return f"{prefix}{group}.sc", False
+        return None, (group in lower_groups) if group else key in lower
+
+    for m in masters:
+        table = font.kerning.get(m.id, {})
+        for left in [k for k in table if is_sc(k)]:
+            del table[left]
+        for row in table.values():
+            for right in [k for k in row if is_sc(k)]:
+                del row[right]
+        added: dict[str, dict[str, int]] = {}
+        for left, row in table.items():
+            left_sc, left_lower = side(left, "@MMK_L_", left_caps)
+            for right, value in row.items():
+                right_sc, right_lower = side(right, "@MMK_R_", right_caps)
+                pairs = []
+                if left_sc and right_sc:
+                    pairs += [(left_sc, right_sc), (left, right_sc)]
+                elif left_sc and not right_lower:
+                    pairs.append((left_sc, right))
+                elif right_sc and not left_lower:
+                    pairs.append((left, right_sc))
+                for l, r in pairs:
+                    if v := round(value * SC_SCALE):
+                        added.setdefault(l, {})[r] = v
+        for l, row in added.items():
+            table.setdefault(l, {}).update(row)
 
 
 def fraction_slash(ctx: Ctx) -> Drawing:
@@ -544,6 +669,10 @@ SUPERIOR_UNICODES = ["2070", "00B9", "00B2", "00B3", "2074", "2075", "2076", "20
 SPECS: list[Spec] = [
     *(Spec(f"{f}.tf", lambda c, f=f: tabular(c, f"{f}.tf", f)) for f in FIGURES),
     Spec("zero.zero.tf", lambda c: tabular(c, "zero.zero.tf", "zero.zero"), italic=False),
+    *(Spec(f"{f}.osf", lambda c, f=f: oldstyle(c, f)) for f in FIGURES),
+    Spec("zero.zero.osf", lambda c: oldstyle(c, "zero.zero"), italic=False),
+    *(Spec(f"{f}.tosf", lambda c, f=f: tabular(c, f"{f}.tosf", f"{f}.osf")) for f in FIGURES),
+    Spec("zero.zero.tosf", lambda c: tabular(c, "zero.zero.tosf", "zero.zero.osf"), italic=False),
     # Latin-1 and punctuation
     Spec("uni2010", lambda c: shifted(c, "hyphen", 0), ("2010",)),
     *(Spec(f"{f}superior", lambda c, f=f: small(c, f, SUPERIOR_BASELINE), (u,)) for f, u in zip(FIGURES, SUPERIOR_UNICODES)),
@@ -604,6 +733,12 @@ def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
     """Features this script owns. A line is kept only when every glyph it names
     is in the source, so the italic simply leaves out what it has no glyphs for."""
     alts = lambda first: [g.name[:-4] for g in font.glyphs if g.name.endswith(".alt") and g.name[0] == first and g.export]
+    caps = capitals(font)
+    lower = {sc[:-3]: sc for sc in caps.values() if font.glyphs[sc[:-3]]}
+    lower |= {"idotless": "i.sc", "jdotless": "j.sc"}
+    # The stylistic sets run first, so their alternates map to the plain small cap.
+    with_alts = lambda m: m | {f"{n}.alt": sc for n, sc in m.items() if font.glyphs[f"{n}.alt"]}
+    sub_map = lambda m: [f"sub {n} by {sc};" for n, sc in with_alts(m).items()]
     def variant(label: str, bases: list[str]) -> list[str]:
         return [f'cvParameters {{ FeatUILabelNameID {{ name "{label}"; }}; }};'] + [f"sub {b} by {b}.alt;" for b in bases]
     return {
@@ -622,6 +757,14 @@ def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
             f"sub {cls(FIGURES, '.dnom')} {cls(FIGURES, '.numr')}' by {cls(FIGURES, '.dnom')};",
         ],
         "ordn": [f"sub {cls(FIGURES)} [a o]' by [ordfeminine ordmasculine];"],
+        "onum": [
+            f"sub {cls(FIGURES)} by {cls(FIGURES, '.osf')};",
+            f"sub {cls(FIGURES, '.tf')} by {cls(FIGURES, '.tosf')};",
+            "sub zero.zero by zero.zero.osf;",
+            "sub zero.zero.tf by zero.zero.tosf;",
+        ],
+        "smcp": sub_map(lower) + ["sub germandbls by s.sc s.sc;"],
+        "c2sc": sub_map(caps),
         "calt": [
             # The case feature runs first and may already have swapped the hyphen.
             "sub less [hyphen hyphen.case] greater by arrowleftright;",
@@ -691,11 +834,11 @@ def set_features(font: GSFont, italic: bool) -> None:
 
 
 def main() -> None:
-    names = {s.name for s in SPECS}
     for path in map(Path, sys.argv[1:]):
         font = glyphsLib.GSFont(path)
         italic = bool(font.masters[0].italicAngle)
-        for name in names:
+        specs = [s for s in SPECS if s.italic or not italic] + small_cap_specs(font)
+        for name in {s.name for s in SPECS} | {s.name for s in specs}:
             if font.glyphs[name]:
                 del font.glyphs[name]
         normal = [m for m in font.masters if is_source(m)]
@@ -709,13 +852,14 @@ def main() -> None:
             h = master_layer(font.glyphs["H"], m.id)
             ys = sorted({n.position.y for p in h.paths for n in p.nodes if 100 < n.position.y < 600})
             hstems[m.id] = ys[-1] - ys[0]
-        specs = [s for s in SPECS if s.italic or not italic]
         glyphs = {}
         for spec in specs:
             glyph = GSGlyph(spec.name)
             glyph.export = True
             if spec.unicodes:
                 glyph.unicodes = list(spec.unicodes)
+            if spec.groups:
+                glyph.leftKerningGroup, glyph.rightKerningGroup = spec.groups
             font.glyphs.append(glyph)
             glyphs[spec.name] = glyph
         for m in normal:
@@ -726,6 +870,7 @@ def main() -> None:
         normal_ids = {m.id for m in normal}
         for glyph in glyphs.values():
             glyph.layers = [l for l in glyph.layers if l.layerId in normal_ids]
+        small_cap_kerning(font, normal, list(capitals(font)))
         set_features(font, italic)
         save(font, path)
         print(f"{path}: {len(specs)} glyphs")
