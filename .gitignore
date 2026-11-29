@@ -3,3 +3,4 @@
 fonts/static/
 master_ufo/
 instance_ufo/
+__pycache__/
