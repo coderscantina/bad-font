@@ -770,13 +770,14 @@ def check(ctx: Ctx, cross: bool) -> Drawing:
 # UI and Mac key symbols -----------------------------------------------------
 
 ICON_SIDE = 70
-ICON_STROKE_MAX = CAP * 0.14
-"""Heaviest icon stroke: past it, Black symbols like ⇥ and ⇞ close up into blobs."""
+ICON_STROKE_MAX = CAP * 0.2
+"""Heaviest symbol stroke. Below it the stroke follows the weight; shapes that would
+close up make room for it instead (see command, tab, page, shift)."""
 
 
 def icon(width: float, contours: list[Contour]) -> Drawing:
-    """A symbol drawn in a box from x 0 to `width`, upright in the italic."""
-    return Drawing(width + 2 * ICON_SIDE, move(contours, ICON_SIDE), upright=True)
+    """A symbol drawn in a box from x 0 to `width`. It slants with the italic."""
+    return Drawing(width + 2 * ICON_SIDE, move(contours, ICON_SIDE))
 
 
 def icon_stroke(ctx: Ctx, cap: float = ICON_STROKE_MAX) -> float:
@@ -791,11 +792,13 @@ def arrow_head_at(tip: Pt, angle: float, head: float, t: float) -> Contour:
 
 
 def command(ctx: Ctx) -> Drawing:
-    """⌘: a square whose extended sides run into four loops."""
+    """⌘: a square whose extended sides run into four loops. It grows a little
+    with the stroke, so the loops stay open in Black."""
     t = icon_stroke(ctx)
-    r = (CAP - t) / 6
-    t = min(t, 0.6 * r)
-    a, cx, cy = 2 * r, CAP / 2, CAP / 2
+    size = CAP + t * 0.6
+    r = (size - t) / 6
+    t = min(t, 1.1 * r)
+    a, cx, cy = 2 * r, size / 2, CAP / 2
     c = a / 2 + r
     out = []
     for d in (-a / 2, a / 2):
@@ -805,7 +808,7 @@ def command(ctx: Ctx) -> Drawing:
         for sy in (-1, 1):
             inward = math.degrees(math.atan2(-sy, -sx))
             out.append(arc(cx + sx * c, cy + sy * c, r, inward + 45, inward + 315, t))
-    return icon(CAP, out)
+    return icon(size, out)
 
 
 def option(ctx: Ctx) -> Drawing:
@@ -819,8 +822,8 @@ def option(ctx: Ctx) -> Drawing:
     ])
 
 
-def shift_points(w: float, bottom: float, top: float) -> list[Pt]:
-    stem, neck = w * 0.22, top - w / 2
+def shift_points(w: float, stem: float, bottom: float, top: float, head: float = 0.5) -> list[Pt]:
+    neck = top - w * head
     return [
         (w / 2, top), (w, neck), (w / 2 + stem, neck), (w / 2 + stem, bottom),
         (w / 2 - stem, bottom), (w / 2 - stem, neck), (0, neck),
@@ -828,14 +831,19 @@ def shift_points(w: float, bottom: float, top: float) -> list[Pt]:
 
 
 def shift(ctx: Ctx, caps_lock: bool = False) -> Drawing:
-    """⇧, and ⇪ with a box under it."""
+    """⇧ as a hollow arrow at the full stroke, its stem widening with the stroke
+    so the counter stays open; ⇪ adds a hollow box under it, as wide as the stem."""
     w = CAP * 0.95
-    stem = w * 0.22
-    t = icon_stroke(ctx, stem * 0.6)
+    # ⇪ fits an arrow and a box in the cap height, so it stays lighter in Black.
+    t = icon_stroke(ctx, CAP * (0.13 if caps_lock else 0.16))
+    stem = max(w * 0.2, t * 1.7)
     if not caps_lock:
-        return icon(w, hollow(shift_points(w, 0, CAP), t))
-    box = [(w / 2 - stem, 0), (w / 2 + stem, 0), (w / 2 + stem, CAP * 0.2), (w / 2 - stem, CAP * 0.2)]
-    return icon(w, hollow(shift_points(w, CAP * 0.3, CAP), t) + hollow(box, t))
+        return icon(w, hollow(shift_points(w, stem, 0, CAP), t))
+    # A flatter head than ⇧ leaves the arrow a stem above the box.
+    box = max(CAP * 0.18, t * 2.8)
+    gap = max(CAP * 0.06, t * 0.5)
+    box_points = [(w / 2 - stem, 0), (w / 2 + stem, 0), (w / 2 + stem, box), (w / 2 - stem, box)]
+    return icon(w, hollow(shift_points(w, stem, box + gap, CAP, head=0.4), t) + hollow(box_points, t))
 
 
 def chevron(ctx: Ctx, up: bool) -> Drawing:
@@ -848,16 +856,17 @@ def chevron(ctx: Ctx, up: bool) -> Drawing:
 
 
 def escape(ctx: Ctx) -> Drawing:
-    """⎋: a circle open at the upper left, with an arrow leaving through the gap."""
-    t = icon_stroke(ctx)
-    r = (CAP - t) / 2
-    t = min(t, 0.3 * r)
-    cx = cy = CAP / 2
-    tip = (cx - r * 0.62, cy + r * 0.62)
+    """⎋: a circle open at the upper left, and an arrow from its centre whose head
+    sits in the gap, outside the ring."""
+    t = icon_stroke(ctx, CAP * 0.15)
+    reach = 1.12  # tip distance from the centre, in radii
+    r = (CAP - t) / (1 + reach / math.sqrt(2))
+    cx, cy = CAP - r - t / 2, r + t / 2
+    tip = (cx - r * reach / math.sqrt(2), cy + r * reach / math.sqrt(2))
     return icon(CAP, [
-        arc(cx, cy, r, 160, 470, t),
-        stroke([(cx + r * 0.08, cy - r * 0.08), tip], t),
-        arrow_head_at(tip, 135, r * 0.48, t),
+        arc(cx, cy, r, 165, 465, t),
+        stroke([(cx, cy), tip], t),
+        arrow_head_at(tip, 135, r * 0.5, t),
     ])
 
 
@@ -880,7 +889,7 @@ def delete_key(ctx: Ctx, forward: bool) -> Drawing:
     """⌫ and ⌦: a key cap pointing left (or right) with a cross in it."""
     w, cy = CAP * 1.3, CAP / 2
     point, top, bottom = CAP * 0.36, CAP * 0.86, CAP * 0.14
-    t = icon_stroke(ctx, CAP * 0.11)
+    t = icon_stroke(ctx, CAP * 0.13)
     cx, x = point + (w - point) / 2 - t / 4, CAP * 0.13
     out = hollow([(0, cy), (point, top), (w, top), (w, bottom), (point, bottom)], t)
     out += [stroke([(cx - x, cy - x), (cx + x, cy + x)], t), stroke([(cx - x, cy + x), (cx + x, cy - x)], t)]
@@ -890,9 +899,9 @@ def delete_key(ctx: Ctx, forward: bool) -> Drawing:
 
 
 def tab(ctx: Ctx, left: bool) -> Drawing:
-    """⇥ and ⇤: an arrow against a bar."""
+    """⇥ and ⇤: an arrow against a bar, wider as the stroke grows."""
     t = icon_stroke(ctx)
-    w, head, cy = CAP * 1.05, CAP * 0.3, CAP / 2
+    w, head, cy = CAP + t * 1.5, CAP * 0.3, CAP / 2
     tip = (w - t * 1.6 - t / math.sqrt(2), cy)
     out = [stroke([(0, cy), tip], t), arrow_head_at(tip, 0, head, t), rect(w - t, cy - head, w, cy + head)]
     if left:
@@ -907,14 +916,17 @@ def eject(ctx: Ctx) -> Drawing:
 
 
 def page(ctx: Ctx, up: bool) -> Drawing:
-    """⇞ and ⇟: an arrow whose shaft is crossed by two bars."""
-    t = icon_stroke(ctx)
+    """⇞ and ⇟: an arrow whose shaft is crossed by two bars, hung below the head
+    and spaced by the stroke. Lighter than the other symbols in Black, which has
+    no room for head and bars at full stroke."""
+    t = icon_stroke(ctx, CAP * 0.15)
     w = CAP * 0.72
-    cx, head = w / 2, (w / 2 - t / 2) * math.sqrt(2)
+    cx, drop = w / 2, CAP * 0.26
     tip = (cx, CAP - t / math.sqrt(2))
     bar = w * 0.3
-    out = [stroke([(cx, 0), tip], t), arrow_head_at(tip, 90, head, t)]
-    out += [stroke([(cx - bar, y), (cx + bar, y)], t) for y in (CAP * 0.2, CAP * 0.4)]
+    upper = tip[1] - drop - t * 1.2 - t / 2
+    out = [stroke([(cx, 0), tip], t), arrow_head_at(tip, 90, drop * math.sqrt(2), t)]
+    out += [stroke([(cx - bar, y), (cx + bar, y)], t) for y in (upper, upper - t - max(t * 0.6, CAP * 0.08))]
     if not up:
         out = [reverse(c) for c in transform(out, lambda p: (p[0], CAP - p[1]))]
     return icon(w, out)
@@ -925,14 +937,14 @@ def power(ctx: Ctx) -> Drawing:
     t = icon_stroke(ctx)
     cy = CAP * 0.44
     r = cy - t / 2
-    t = min(t, 0.3 * r)
+    t = min(t, 0.4 * r)
     cx = r + t / 2
     return icon(2 * cx, [arc(cx, cy, r, 125, 415, t), stroke([(cx, cy), (cx, CAP)], t)])
 
 
 def menu(ctx: Ctx) -> Drawing:
     """☰"""
-    t = icon_stroke(ctx, CAP * 0.13)
+    t = icon_stroke(ctx, CAP * 0.18)
     w = CAP * 0.95
     return icon(w, [rect(0, y - t / 2, w, y + t / 2) for y in (CAP * 0.15, CAP / 2, CAP * 0.85)])
 
@@ -953,7 +965,7 @@ def star(ctx: Ctx, filled: bool) -> Drawing:
         for i in range(10)
         for rad in [r if i % 2 == 0 else r * 0.45]
     ]
-    return icon(2 * r, [polygon(points)] if filled else hollow(points, icon_stroke(ctx, CAP * 0.075)))
+    return icon(2 * r, [polygon(points)] if filled else hollow(points, icon_stroke(ctx, CAP * 0.09)))
 
 
 CASE_GLYPHS = [
