@@ -646,7 +646,8 @@ function buildStyles() {
       const sample = cell.querySelector(".sample");
       sample.style.fontVariationSettings = fvs;
       sample.style.fontWeight = inst.coords.wght;
-      cell.querySelector(".name").textContent = inst.name;
+      const prefix = widths.length > 1 ? `${WIDTH_NAMES[width] ?? ""} ` : "";
+      cell.querySelector(".name").textContent = inst.name.startsWith(prefix) ? inst.name.slice(prefix.length) || "Regular" : inst.name;
       cell.addEventListener("click", () => {
         stopAnimation();
         Object.assign(state.axes, inst.coords);
