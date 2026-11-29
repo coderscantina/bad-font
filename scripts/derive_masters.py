@@ -269,6 +269,11 @@ def derive_kerning(font: GSFont, x_factors: dict[str, float], scale: float) -> d
     return kerning
 
 
+def master_id(font: GSFont, master: GSFontMaster) -> str:
+    """The same id on every run, so regenerating only changes what really changed."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"bad/{font.familyName}/{master.name}/{master.axes}")).upper()
+
+
 def add_width_master(font: GSFont, model: WeightModel, base: GSFontMaster, width: float, stems: dict, advances: dict) -> GSFontMaster:
     weight = base.axes[0]
     ratio = MASTER_WIDTHS[width]
@@ -281,9 +286,9 @@ def add_width_master(font: GSFont, model: WeightModel, base: GSFontMaster, width
     x_factors, scale = mixes[ratio]
 
     master = copy.deepcopy(base, {id(font): font})
-    master.id = str(uuid.uuid4()).upper()
     master.axes = [weight, width, DISPLAY]
     master.name = f"{INSTANCE_WIDTHS[width]} {base.name}".replace(" Regular", "")
+    master.id = master_id(font, master)
     stem_factor = scale * sum(f * stems[mid] for mid, f in x_factors.items()) / stems[base.id]
     master.verticalStems = [round(s * stem_factor) for s in base.verticalStems]
     master.userData = {}
@@ -393,9 +398,9 @@ def add_text_master(font: GSFont, display: GSFontMaster) -> GSFontMaster:
     same_width = [m for m in font.masters if opsz(m) == DISPLAY and m.axes[1] == display.axes[1]]
     factors = WeightModel(font, same_width).factors(text_weight(display.axes[0]))
     master = copy.deepcopy(display, {id(font): font})
-    master.id = str(uuid.uuid4()).upper()
     master.axes = [display.axes[0], display.axes[1], TEXT]
     master.name = f"{display.name} Text"
+    master.id = master_id(font, master)
     master.xHeight = round(display.xHeight * TEXT_XHEIGHT)
     font.masters.append(master)
 
