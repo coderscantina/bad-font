@@ -12,9 +12,12 @@ Upright and italic are separate variable fonts, linked through the STAT table. L
 
 ## OpenType features
 
-- `kern`
+- `kern`, with every pair between kerning groups. A glyph kerned on its own gets a group of its own, so the compiler writes class pairs instead of one pair per group member
+- `mark` and `mkmk` place the combining accents U+0300 to U+0328 on any letter and on each other. Decomposed text, as in macOS file names, composes to the accented letters
+- `locl`: comma below for Romanian and Moldovan (`Ş` becomes `Ș`), a tight `l·l` for Catalan, `íj` with both accents for Dutch, and a dotted small cap `i` for Turkish, Azerbaijani and Crimean Tatar
+- `aalt` collects the alternates for the glyph panels of design apps
 - `calt`: `->` `-->` `--->`, `=>` `==>` `===>`, `<-` `<--` `<---` and `<->` `<-->` `<--->` become arrows as long as the characters they replace. Beside capitals and lining figures, dashes, brackets, `@ • · : *` take their case form (`(SEMI)`, `S@N`, `12:34`, `3*9`), and math signs before lowercase move to the x-height centre (`+8` but `+x`, both signs of `x<=y`)
-- `tnum` tabular figures, `onum` old-style figures (both together give tabular old-style), `zero` slashed zero (upright only)
+- `tnum` tabular figures, `onum` old-style figures (both together give tabular old-style), `lnum` back to lining, `zero` slashed zero (upright only)
 - `smcp` small caps, `c2sc` capitals, figures and `& ! ¡ ? ¿ % ‰` to small caps, kerned like the capitals. The stylistic sets and character variants apply to small caps too
 - `case` punctuation centred on capitals
 - `frac`, `sups`, `subs`/`sinf`, `numr`, `dnom`, `ordn`
@@ -43,7 +46,7 @@ uv run scripts/build.py --static   # also the static instances
 
 Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font tools on first run.
 
-- `generate_glyphs.py` builds glyphs from Bad's own parts: tabular and old-style figures, small caps, superiors and inferiors, fractions, case forms, ± ¬ ¤ µ ª º ′ ″ † ‡, arrows, math signs, ✓ ✗, geometric shapes, and Mac key and UI symbols (⌘ ⌥ ⇧ ⇪ ⌃ ⌄ ⎋ ⏎ ↩ ⌫ ⌦ ⇥ ⇤ ⏏ ⇞ ⇟ ↖ ↗ ↘ ↙ ⏻ ☰ ⋯ ★ ☆). It also writes the features that use them. Change a figure and run it again, and the derived glyphs follow
+- `generate_glyphs.py` builds glyphs from Bad's own parts: the accented letters Latin Extended-A was missing and Romanian Ș ș Ț ț, Ħ ħ Ŧ ŧ Ŀ ŀ Ĳ ĳ Ŋ ŋ ĸ ŉ ſ ẞ, combining accents, Ω π ∫ ◊ № ℮ ℓ, ⅓ to ⅞, ₹ ₺ ₽ ₩ ₫, figure, thin and hair spaces, tabular and old-style figures, small caps, superiors and inferiors, fractions, case forms, ± ¬ ¤ µ ª º ′ ″ † ‡, arrows, math signs, ✓ ✗, geometric shapes, and Mac key and UI symbols (⌘ ⌥ ⇧ ⇪ ⌃ ⌄ ⎋ ⏎ ↩ ⌫ ⌦ ⇥ ⇤ ⏏ ⇞ ⇟ ↖ ↗ ↘ ↙ ⏻ ☰ ⋯ ★ ☆). It also writes the features that use them, adds a top and bottom anchor to every letter that lacks one, and moves kerning onto groups (see `kern` above). Change a figure and run it again, and the derived glyphs follow
 - `derive_masters.py` makes the width masters (50 and 150; the widths between interpolate) and a text-size twin for every display master, where small caps and old-style figures grow with the lowercase. Vertical stems and overall width hit set targets, condensed rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open
 - `build.py` converts the cubic outlines to TrueType quadratics with `quadratic.py`. It measures the error as the distance between the two shapes instead of cu2qu's same-parameter check, so it needs fewer points: at 0.7 units the worst and 99th percentile deviation from the drawing stay below cu2qu's at 1 unit, with about 6% fewer points (the o has 32 instead of 40)
 

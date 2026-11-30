@@ -16,13 +16,14 @@ follows the upright. Symbols marked upright stay unslanted in the italic.
 import math
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
 import glyphsLib
 from glyphsLib.glyphdata import get_glyph
-from glyphsLib.classes import GSComponent, GSFeature, GSFont, GSFontMaster, GSGlyph, GSLayer, GSNode, GSPath
+from glyphsLib.classes import GSAnchor, GSComponent, GSFeature, GSFont, GSFontMaster, GSGlyph, GSLayer, GSNode, GSPath
 from glyphsLib.types import Point
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -41,7 +42,10 @@ FIGURES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight
 
 
 def rect(x0: float, y0: float, x1: float, y1: float) -> Contour:
-    """Counter-clockwise rectangle, the direction of a filled contour."""
+    """Counter-clockwise rectangle, the direction of a filled contour, whichever
+    way round the corners are given."""
+    x0, x1 = sorted((x0, x1))
+    y0, y1 = sorted((y0, y1))
     return [("line", (x1, y0)), ("line", (x1, y1)), ("line", (x0, y1)), ("line", (x0, y0))]
 
 
@@ -106,23 +110,30 @@ def ellipse(cx: float, cy: float, rx: float, ry: float, filled: bool = True) -> 
 def arc(cx: float, cy: float, r: float, a0: float, a1: float, width: float) -> Contour:
     """A stroke of `width` along the circle of radius `r` from angle `a0` to `a1`
     (degrees, counter-clockwise), with flat ends."""
-    pieces = math.ceil((a1 - a0) / 90)
-    at = lambda rad, a: (cx + rad * math.cos(math.radians(a)), cy + rad * math.sin(math.radians(a)))
+    return ring_arc(cx, cy, r + width / 2, r + width / 2, a0, a1, width, width)
 
-    def curves(rad: float, start: float, end: float) -> Contour:
+
+def ring_arc(cx: float, cy: float, rx: float, ry: float, a0: float, a1: float, tx: float, ty: float) -> Contour:
+    """A stroke along an ellipse with outer radii `rx`, `ry` from angle `a0` to `a1`
+    (degrees, counter-clockwise), `tx` thick at its sides and `ty` at top and bottom,
+    like a bowl with vertical stems and thinner horizontals. Flat ends."""
+    pieces = math.ceil((a1 - a0) / 90)
+    at = lambda rad_x, rad_y, a: (cx + rad_x * math.cos(math.radians(a)), cy + rad_y * math.sin(math.radians(a)))
+
+    def curves(rad_x: float, rad_y: float, start: float, end: float) -> Contour:
         step = (end - start) / pieces
-        k = 4 / 3 * math.tan(math.radians(step) / 4) * rad
+        k = 4 / 3 * math.tan(math.radians(step) / 4)
         out = []
         for i in range(pieces):
             u, v = start + i * step, start + (i + 1) * step
-            (x0, y0), (x3, y3) = at(rad, u), at(rad, v)
+            (x0, y0), (x3, y3) = at(rad_x, rad_y, u), at(rad_x, rad_y, v)
             su, cu = math.sin(math.radians(u)), math.cos(math.radians(u))
             sv, cv = math.sin(math.radians(v)), math.cos(math.radians(v))
-            out.append(("curve", (x0 - k * su, y0 + k * cu), (x3 + k * sv, y3 - k * cv), (x3, y3)))
+            out.append(("curve", (x0 - k * rad_x * su, y0 + k * rad_y * cu), (x3 + k * rad_x * sv, y3 - k * rad_y * cv), (x3, y3)))
         return out
 
-    outer, inner = r + width / 2, r - width / 2
-    contour = [("line", at(outer, a0)), *curves(outer, a0, a1), ("line", at(inner, a1)), *curves(inner, a1, a0)]
+    ix, iy = rx - tx, ry - ty
+    contour = [("line", at(rx, ry, a0)), *curves(rx, ry, a0, a1), ("line", at(ix, iy, a1)), *curves(ix, iy, a1, a0)]
     return contour if area(contour) > 0 else reverse(contour)
 
 
@@ -206,6 +217,12 @@ class Ctx:
             out += transform(sub, lambda p: _place(p, (a, b, cc, d, tx, ty), sl))
         return out
 
+    def anchor(self, name: str, anchor: str) -> Pt | None:
+        """A deslanted anchor of a glyph in this master, if it has one."""
+        layer = master_layer(self.font.glyphs[name], self.master.id)
+        a = next((a for a in layer.anchors if a.name == anchor), None)
+        return (a.position.x - a.position.y * self.slant, a.position.y) if a else None
+
     def outline_at(self, name: str, weight: float) -> tuple[list[Contour], float]:
         """Outline and advance interpolated (or extrapolated) at another weight."""
         factors = self.model.factors(weight)
@@ -268,6 +285,7 @@ class Drawing:
     contours: list[Contour] = field(default_factory=list)
     components: list[tuple[str, float, float]] = field(default_factory=list)
     upright: bool = False  # keep unslanted in the italic
+    anchors: list[tuple[str, float, float]] = field(default_factory=list)
 
 
 @dataclass
@@ -277,6 +295,7 @@ class Spec:
     unicodes: tuple[str, ...] = ()
     italic: bool = True  # also generate in the italic source
     groups: tuple[str, str] | None = None  # left and right kerning group
+    kern_like: tuple[str, str] | None = None  # take the left group of the first glyph, the right of the second
 
 
 def tabular(ctx: Ctx, name: str, base: str) -> Drawing:
@@ -970,6 +989,397 @@ def star(ctx: Ctx, filled: bool) -> Drawing:
     return icon(2 * r, [polygon(points)] if filled else hollow(points, icon_stroke(ctx, CAP * 0.09)))
 
 
+# Accents and combining marks ---------------------------------------------------
+
+ASCENDER = 699
+
+
+def add_anchors(ctx: Ctx) -> None:
+    """Give every drawn letter a top and bottom anchor it lacks, so accented
+    composites and the mark feature can place marks on it. The top anchor sits
+    over the highest ink (the stem of J and h, the middle of O), at cap height,
+    x-height or the top of the ascender; the bottom one under the middle of the
+    baseline ink."""
+    for glyph in ctx.font.glyphs:
+        layer = master_layer(glyph, ctx.master.id)
+        if not (glyph.export and layer.paths and get_glyph(glyph.name.split(".")[0]).category == "Letter"):
+            continue
+        have = {a.name for a in layer.anchors}
+        points = [s[-1] for c in ctx.outline(glyph.name) for s in c]
+        top, bottom = max(p[1] for p in points), min(p[1] for p in points)
+        for name in [n for n in ("top", "bottom") if n not in have]:
+            if name == "top":
+                xs = [x for x, y in points if y >= top - 1]
+                y = CAP if glyph.name[0].isupper() else XHEIGHT if top < 600 else top
+            else:
+                xs = [x for x, y in points if abs(y) <= 1] or [x for x, y in points if y <= bottom + 1]
+                y = 0
+            x = (min(xs) + max(xs)) / 2
+            layer.anchors.append(GSAnchor(name, Point(round(x + y * ctx.slant), round(y))))
+
+
+def mark_anchor(ctx: Ctx, mark: str, side: str) -> Pt:
+    """Where a mark attaches (its _top or _bottom anchor). A mark drawn without
+    one gets it from a composite that already places it on the same side."""
+    if found := ctx.anchor(mark, f"_{side}"):
+        return found
+    for glyph in ctx.font.glyphs:
+        components = master_layer(glyph, ctx.master.id).components
+        uses = [c for c in components if c.name == mark]
+        if len(components) != 2 or not uses or (uses[0].transform[5] > 0) == (side == "bottom"):
+            continue
+        base = next(c.name for c in components if c.name != mark)
+        if at := ctx.anchor(base, side):
+            tx, ty = uses[0].transform[4] - uses[0].transform[5] * ctx.slant, uses[0].transform[5]
+            return at[0] - tx, at[1] - ty
+    raise ValueError(f"no {side} anchor for {mark}")
+
+
+def accented(ctx: Ctx, base: str, mark: str, side: str = "top") -> Drawing:
+    """Base plus mark, anchor on anchor."""
+    (bx, by), (mx, my) = ctx.anchor(base, side), mark_anchor(ctx, mark, side)
+    return Drawing(ctx.width(base), components=[(base, 0, 0), (mark, bx - mx, by - my)])
+
+
+def combining(ctx: Ctx, accent: str, side: str) -> Drawing:
+    """The spacing accent as a zero-width mark centred on its anchor, with a top
+    anchor of its own so another mark can stack on it (mkmk)."""
+    ax, ay = mark_anchor(ctx, accent, side)
+    anchors = [(f"_{side}", 0, ay)]
+    if side == "top" and (top := ctx.anchor(accent, "top")):
+        anchors.append(("top", top[0] - ax, top[1]))
+    return Drawing(0, components=[(accent, -ax, 0)], anchors=anchors)
+
+
+COMBINING = {
+    "gravecomb": ("grave", "0300", "top"),
+    "acutecomb": ("acute", "0301", "top"),
+    "circumflexcomb": ("circumflex", "0302", "top"),
+    "tildecomb": ("tilde", "0303", "top"),
+    "macroncomb": ("macron", "0304", "top"),
+    "brevecomb": ("breve", "0306", "top"),
+    "dieresiscomb": ("dieresis", "0308", "top"),
+    "ringcomb": ("ring", "030A", "top"),
+    "hungarumlautcomb": ("hungarumlaut", "030B", "top"),
+    "caroncomb": ("caron", "030C", "top"),
+    "cedillacomb": ("cedilla", "0327", "bottom"),
+    "ogonekcomb": ("ogonek", "0328", "bottom"),
+}
+"""Combining marks U+0300 to U+0328, made from the spacing accents (the comma
+below, U+0326, is drawn). With them, decomposed text (as in macOS file names)
+composes to the accented letters."""
+
+COMMA = "commaaccentcomb"
+ACCENTED = [
+    ("Ccircumflex", "C", "circumflex", "0108"), ("ccircumflex", "c", "circumflex", "0109"),
+    ("Cdotaccent", "C", "dotaccent", "010A"), ("cdotaccent", "c", "dotaccent", "010B"),
+    ("Ebreve", "E", "breve", "0114"), ("ebreve", "e", "breve", "0115"),
+    ("Gcircumflex", "G", "circumflex", "011C"), ("gcircumflex", "g", "circumflex", "011D"),
+    ("Gdotaccent", "G", "dotaccent", "0120"), ("gdotaccent", "g", "dotaccent", "0121"),
+    ("Hcircumflex", "H", "circumflex", "0124"), ("hcircumflex", "h", "circumflex", "0125"),
+    ("Itilde", "I", "tilde", "0128"), ("itilde", "idotless", "tilde", "0129"),
+    ("Ibreve", "I", "breve", "012C"), ("ibreve", "idotless", "breve", "012D"),
+    ("Jcircumflex", "J", "circumflex", "0134"), ("jcircumflex", "jdotless", "circumflex", "0135"),
+    ("Lcommaaccent", "L", COMMA, "013B"), ("lcommaaccent", "l", COMMA, "013C"),
+    ("Obreve", "O", "breve", "014E"), ("obreve", "o", "breve", "014F"),
+    ("Scircumflex", "S", "circumflex", "015C"), ("scircumflex", "s", "circumflex", "015D"),
+    ("Utilde", "U", "tilde", "0168"), ("utilde", "u", "tilde", "0169"),
+    ("Ubreve", "U", "breve", "016C"), ("ubreve", "u", "breve", "016D"),
+    ("Scommaaccent", "S", COMMA, "0218"), ("scommaaccent", "s", COMMA, "0219"),
+    ("Tcommaaccent", "T", COMMA, "021A"), ("tcommaaccent", "t", COMMA, "021B"),
+    # Dutch IJ with acute (locl NLD), no code points of their own
+    ("Jacute", "J", "acute", None), ("jacute", "jdotless", "acute", None),
+]
+BELOW = {COMMA, "cedilla", "ogonek"}
+
+
+def accented_spec(name: str, base: str, mark: str, unicode: str | None) -> Spec:
+    side = "bottom" if mark in BELOW else "top"
+    return Spec(name, lambda c: accented(c, base, mark, side), (unicode,) if unicode else (), kern_like=(base, base))
+
+
+# Extended Latin ------------------------------------------------------------------
+
+
+def crossbar(ctx: Ctx) -> tuple[float, float]:
+    """How far the crossbar of f reaches past its stem, left and right."""
+    stem, bar = sorted(ctx.outline("f"), key=lambda c: abs(area(c)), reverse=True)[:2]
+    bx0, _, bx1, _ = bbox([bar])
+    xs = [p[0] for p in ends(stem) if abs(p[1]) <= 1]
+    return min(xs) - bx0, bx1 - max(xs)
+
+
+def stem_at_baseline(ctx: Ctx, name: str, right: bool = False) -> tuple[float, float]:
+    """x range of the leftmost (or rightmost) stem where it stands on the baseline."""
+    xs = sorted(p[0] for c in ctx.outline(name) for p in ends(c) if abs(p[1]) <= 1)
+    edge = xs[-1] if right else xs[0]
+    return (edge - ctx.V, edge) if right else (edge, edge + ctx.V)
+
+
+def barred(ctx: Ctx, base: str, y: float, left: float, right: float, pad: tuple[float, float] = (0, 0)) -> Drawing:
+    """Base crossed by a horizontal bar centred at `y`, from `left` to `right`,
+    with `pad` added to the left and right side, so the bar keeps clear of the neighbours."""
+    bar = rect(left + pad[0], y - ctx.H / 2, right + pad[0], y + ctx.H / 2)
+    return Drawing(ctx.width(base) + sum(pad), [bar], components=[(base, pad[0], 0)])
+
+
+def h_bar(ctx: Ctx, capital: bool) -> Drawing:
+    """Ħ with a bar across both stems above the crossbar, ħ with an f crossbar
+    on its ascender."""
+    base = "H" if capital else "h"
+    x0, _, x1, top = bbox(ctx.outline(base))
+    if capital:
+        reach = CAP * 0.05
+        return barred(ctx, base, CAP * 0.78, x0 - reach, x1 + reach, (reach, reach))
+    left, right = crossbar(ctx)
+    y = (XHEIGHT + top) / 2 + ctx.H / 2
+    return barred(ctx, base, y, x0 - left, x0 + ctx.V + right, (max(0, left - x0 + 30), 0))
+
+
+def t_bar(ctx: Ctx, capital: bool) -> Drawing:
+    """Ŧ with a bar across the stem at half the cap height, ŧ with a second
+    crossbar under its own."""
+    if capital:
+        s0, s1 = stem_at_baseline(ctx, "T")
+        reach = CAP * 0.17
+        return barred(ctx, "T", CAP * 0.45, s0 - reach, s1 + reach)
+    bar = min(ctx.outline("t"), key=lambda c: abs(area(c)))
+    return Drawing(ctx.width("t"), move([bar], 0, -XHEIGHT * 0.38), components=[("t", 0, 0)])
+
+
+def l_dot(ctx: Ctx, capital: bool) -> Drawing:
+    """Ŀ with the middle dot inside the L at cap centre, ŀ with the dot after the l."""
+    dot = "periodcentered.case" if capital else "periodcentered"
+    d0, _, d1, _ = bbox(ctx.outline(dot))
+    if capital:
+        s0, s1 = stem_at_baseline(ctx, "L")
+        return Drawing(ctx.width("L"), components=[("L", 0, 0), (dot, s1 + (d1 - d0) * 0.7 - d0, 0)])
+    tighten = d0 * 0.3
+    width = ctx.width("l") + ctx.width(dot) - 2 * tighten
+    return Drawing(width, components=[("l", 0, 0), (dot, ctx.width("l") - tighten, 0)])
+
+
+def catalan_dot(ctx: Ctx, case: bool) -> Drawing:
+    """The middle dot of l·l, with tighter sides so the pair stays together."""
+    dot = "periodcentered.case" if case else "periodcentered"
+    d0, _, d1, _ = bbox(ctx.outline(dot))
+    side = d0 * 0.35
+    return Drawing(d1 - d0 + 2 * side, components=[(dot, side - d0, 0)])
+
+
+def pair(ctx: Ctx, first: str, second: str) -> Drawing:
+    """Two glyphs set side by side as one: IJ, ij, ŉ."""
+    return Drawing(ctx.width(first) + ctx.width(second), components=[(first, 0, 0), (second, ctx.width(first), 0)])
+
+
+def eng(ctx: Ctx, base: str) -> Drawing:
+    """Ŋ and ŋ: the right stem runs down into the hook of the j. The j is cut
+    off well inside the stem, so its flat top does not show."""
+    hook = ctx.outline("jdotless")
+    stub = XHEIGHT * 0.4
+    hook = transform(hook, lambda p: (p[0], stub if p[1] >= XHEIGHT - 1 else p[1]))
+    j_right = max(p[0] for c in ctx.outline("jdotless") for p in ends(c) if p[1] >= XHEIGHT - 1)
+    _, right = stem_at_baseline(ctx, base, right=True)
+    return Drawing(ctx.width(base), move(hook, right - j_right), components=[(base, 0, 0)])
+
+
+def long_s(ctx: Ctx) -> Drawing:
+    """ſ: the f without its crossbar."""
+    return Drawing(ctx.width("f"), [max(ctx.outline("f"), key=lambda c: abs(area(c)))])
+
+
+def kra(ctx: Ctx) -> Drawing:
+    """ĸ: the small cap K, whose stems already match the lowercase."""
+    return Drawing(ctx.width("k.sc"), components=[("k.sc", 0, 0)])
+
+
+def cap_sharp_s(ctx: Ctx) -> Drawing:
+    """ẞ: a stem with a flat top, a diagonal down to the waist and a bowl below
+    it, open towards the stem at the baseline. As wide as the B."""
+    x0, _, x1, _ = bbox(ctx.outline("B"))
+    w, V, H = x1 - x0, ctx.V, ctx.H
+    waist = CAP * 0.56
+    top_end = x0 + w * 0.8
+    bowl_x = max(x0 + w * 0.42, x0 + V * 2.3)  # the open foot needs room beside the stem
+    foot = x0 + V + max(V * 0.6, 40)
+    waist_x = max(x0 + w * 0.3, x0 + V * 1.3)  # where the diagonal meets the bowl
+    extra = max(0, bowl_x + V + CAP * 0.12 - x1)  # keep the bowl's counter open
+    x1 += extra
+    run = top_end - waist_x
+    slope = math.hypot(run, CAP - waist) / (CAP - waist)
+    thick = (V + H) / 2 * slope  # horizontal thickness of the diagonal
+    return Drawing(ctx.width("B") + extra, [
+        rect(x0, 0, x0 + V, CAP),
+        rect(x0, CAP - H, top_end, CAP),
+        polygon([(top_end - thick, CAP), (top_end, CAP), (waist_x + thick, waist), (waist_x, waist)]),
+        rect(waist_x, waist - H, bowl_x + 1, waist),
+        ring_arc(bowl_x, waist / 2, x1 - bowl_x, waist / 2, -90, 90, V, H),
+        rect(foot, 0, bowl_x + 1, H),
+    ])
+
+
+# Greek, math and letterlike symbols -------------------------------------------------
+
+
+def omega(ctx: Ctx) -> Drawing:
+    """Ω: a ring open at the bottom, standing on two feet."""
+    x0, _, x1, _ = bbox(ctx.outline("O"))
+    cx = (x0 + x1) / 2
+    top = max(p[1] for c in ctx.outline("O") for p in ends(c))
+    rx, cy = (x1 - x0) / 2 * 0.92, CAP * 0.56
+    ry = top - cy
+    a = 62  # the ring ends this many degrees below its centre line
+    out = [ring_arc(cx, cy, rx, ry, -a, 180 + a, ctx.V, ctx.H)]
+    end_y = cy - ry * math.sin(math.radians(a))
+    foot = (x1 - x0) * 0.2
+    for side in (-1, 1):
+        outer = cx + side * rx * math.cos(math.radians(a))
+        inner = cx + side * (rx - ctx.V) * math.cos(math.radians(a))
+        lo, hi = sorted((outer + side * foot, inner))
+        out.append(rect(lo, 0, hi, ctx.H))
+        out.append(rect(min(outer, inner), 0, max(outer, inner), end_y + ctx.H))
+    return Drawing(ctx.width("O"), out)
+
+
+def pi(ctx: Ctx) -> Drawing:
+    """π: two stems under a bar at x-height, as wide as the n."""
+    x0, _, x1, _ = bbox(ctx.outline("n"))
+    inset = (x1 - x0) * 0.12
+    return Drawing(ctx.width("n"), [
+        rect(x0 - inset * 0.5, XHEIGHT - ctx.H, x1 + inset * 0.5, XHEIGHT),
+        rect(x0 + inset, 0, x0 + inset + ctx.V, XHEIGHT),
+        rect(x1 - inset - ctx.V, 0, x1 - inset, XHEIGHT),
+    ])
+
+
+def integral(ctx: Ctx) -> Drawing:
+    """∫: a stem from below the baseline to above cap height, hooked at both ends."""
+    t = (ctx.V + ctx.H) / 2
+    r = max(CAP * 0.12, t * 1.1)
+    bottom, top = -150, CAP + 60
+    xs = 70 + r + t / 2
+    return Drawing(2 * xs, [
+        rect(xs - t / 2, bottom + r, xs + t / 2, top - r),
+        arc(xs + r, top - r - t / 2, r, 20, 180, t),
+        arc(xs - r, bottom + r + t / 2, r, 200, 360, t),
+    ])
+
+
+def estimated(ctx: Ctx) -> Drawing:
+    """℮: a round e as tall as the capitals, its bar across the whole bowl."""
+    r = CAP / 2
+    cx, cy = 70 + r, CAP / 2
+    return Drawing(2 * r + 140, [
+        ring_arc(cx, cy, r, r, 0, 325, ctx.V, ctx.H),
+        rect(cx - r + ctx.V / 2, cy - ctx.H / 2, cx + r, cy + ctx.H / 2),
+    ])
+
+
+def litre(ctx: Ctx) -> Drawing:
+    """ℓ: a narrow loop on a stem that turns right at the foot."""
+    V, H = ctx.V, ctx.H
+    # The loop's counter keeps at least 9% and 13% of the cap height open in Black.
+    rx, ry = max(CAP * 0.15, V + CAP * 0.09), max(CAP * 0.26, H + CAP * 0.13)
+    rf = max(CAP * 0.18, V * 1.15)
+    xs = 50 + rx  # stem centre
+    loop_bottom = ASCENDER - 2 * ry
+    fx = xs - V / 2 + rf
+    return Drawing(fx + rf * 0.5 + 50, [
+        ring_arc(xs, ASCENDER - ry, rx, ry, 0, 360, V, H),
+        rect(xs - V / 2, rf, xs + V / 2, loop_bottom + H),
+        ring_arc(fx, rf, rf, rf, 180, 300, V, H),
+    ])
+
+
+def figure_dash(ctx: Ctx) -> Drawing:
+    """‒ as wide as the tabular figures."""
+    width, side = tabular_metrics(ctx)
+    _, y0, _, y1 = bbox(ctx.outline("endash"))
+    return Drawing(width, [rect(side, y0, width - side, y1)])
+
+
+def bullet_operator(ctx: Ctx) -> Drawing:
+    _, y0, _, y1 = bbox(ctx.outline("periodcentered"))
+    return Drawing(ctx.width("periodcentered"), components=[("periodcentered", 0, axis(ctx) - (y0 + y1) / 2)])
+
+
+def lozenge(ctx: Ctx) -> Drawing:
+    """◊: an outlined diamond, taller than wide."""
+    r = CAP * 0.33
+    cx, cy = 70 + r * 0.75, CAP / 2
+    points = [(cx, cy - r * 1.3), (cx + r * 0.75, cy), (cx, cy + r * 1.3), (cx - r * 0.75, cy)]
+    return Drawing(r * 1.5 + 140, hollow(points, ring_stroke(ctx, r * 0.75)))
+
+
+# Currency ----------------------------------------------------------------------------
+
+
+def ruble(ctx: Ctx) -> Drawing:
+    """₽: the P with its bowl line run out to the left and a bar under the bowl."""
+    contours = ctx.outline("P")
+    x0, _, x1, _ = bbox(contours)
+    bowl_bottom = min(p[1] for c in contours for p in ends(c) if p[0] > x0 + ctx.V + 5)
+    reach = CAP * 0.13
+    pad = max(0, reach + 40 - x0)
+    y = CAP * 0.2
+    return Drawing(ctx.width("P") + pad, [
+        rect(x0 - reach + pad, bowl_bottom, x0 + ctx.V + pad, bowl_bottom + ctx.H),
+        rect(x0 - reach + pad, y, x0 + (x1 - x0) * 0.62 + pad, y + ctx.H),
+    ], components=[("P", pad, 0)])
+
+
+def won(ctx: Ctx) -> Drawing:
+    """₩: the W with two bars."""
+    x0, _, x1, _ = bbox(ctx.outline("W"))
+    reach = CAP * 0.03
+    bars = [rect(x0, y - ctx.H / 2, x1 + 2 * reach, y + ctx.H / 2) for y in (CAP * 0.4, CAP * 0.62)]
+    return Drawing(ctx.width("W") + 2 * reach, bars, components=[("W", reach, 0)])
+
+
+def dong(ctx: Ctx) -> Drawing:
+    """₫: đ over a line."""
+    x0, _, x1, _ = bbox(ctx.outline("dcroat"))
+    return Drawing(ctx.width("dcroat"), [rect(x0, -110 - ctx.H, x1, -110)], components=[("dcroat", 0, 0)])
+
+
+def lira(ctx: Ctx) -> Drawing:
+    """₺: a stem crossed by two rising bars, its foot running right and up into a curve."""
+    V, H = ctx.V, ctx.H
+    x0, w = 60, CAP * 0.6 + V * 1.2  # wider with the stem, so the curve stays open
+    xs = x0 + w * 0.2
+    r = min(CAP * 0.46, x0 + w - xs - V)
+    cx = x0 + w - r
+    rise = CAP * 0.06
+    out = [
+        rect(xs, 0, xs + V, CAP),
+        rect(xs, 0, cx + 1, H),
+        ring_arc(cx, r, r, r, -90, 0, V, H),
+    ]
+    for y in (CAP * 0.36, CAP * 0.57):
+        out.append(stroke([(xs - w * 0.18, y - rise), (xs + V + w * 0.3, y + rise)], H))
+    return Drawing(w + 2 * x0, out)
+
+
+def rupee(ctx: Ctx) -> Drawing:
+    """₹: two bars across the top, a bowl hanging from the first, and a leg
+    from the bowl's foot down to the right."""
+    V, H = ctx.V, ctx.H
+    x0, w = 50, CAP * 0.66 + V * 1.2
+    x1 = x0 + w
+    low = CAP * 0.4
+    r = (CAP - low) / 2
+    cx = x1 - r
+    leg = V * 1.15
+    start = x0 + w * 0.18
+    return Drawing(w + 2 * x0, [
+        rect(x0, CAP - H, x1, CAP),
+        rect(x0, CAP * 0.72 - H, x1, CAP * 0.72),
+        ring_arc(cx, low + r, r, r, -90, 90, V, H),
+        rect(x0, low, cx + 1, low + H),
+        polygon([(start, low + H), (start + leg, low + H), (x1, 0), (x1 - leg, 0)]),
+    ])
+
+
 CASE_GLYPHS = [
     "hyphen", "uni2010", "endash", "emdash", "parenleft", "parenright", "bracketleft", "bracketright",
     "braceleft", "braceright", "guilsinglleft", "guilsinglright", "guillemetleft", "guillemetright",
@@ -1011,7 +1421,7 @@ SPECS: list[Spec] = [
     Spec("plusminus", plusminus, ("00B1",)),
     Spec("logicalnot", logicalnot, ("00AC",)),
     Spec("currency", currency, ("00A4",)),
-    Spec("mu", micro, ("00B5",)),
+    Spec("mu", micro, ("00B5", "03BC")),
     Spec("minute", lambda c: prime(c, 1), ("2032",)),
     Spec("second", lambda c: prime(c, 2), ("2033",)),
     Spec("dagger", lambda c: dagger(c, False), ("2020",)),
@@ -1031,7 +1441,7 @@ SPECS: list[Spec] = [
     Spec("radical", radical, ("221A",)),
     Spec("summation", lambda c: nary(c, "sum"), ("2211",)),
     Spec("product", lambda c: nary(c, "product"), ("220F",)),
-    Spec("increment", increment, ("2206",)),
+    Spec("increment", increment, ("2206", "0394")),
     Spec("partialdiff", partial, ("2202",)),
     Spec("checkmark", lambda c: check(c, False), ("2713",)),
     Spec("ballotx", lambda c: check(c, True), ("2717",)),
@@ -1073,7 +1483,70 @@ SPECS: list[Spec] = [
     Spec("asterisk.case", lambda c: case_form(c, "asterisk")),
     *(Spec(f"{n}.lc", lambda c, n=n: x_centred(c, n), italic=n != "notequal") for n in MATH_OPS),  # the italic has no ≠
     *(Spec(ligature_name(parts), lambda c, parts=parts: arrow_ligature(c, parts)) for parts in ARROW_LIGATURES),
+    # Combining marks and accented letters
+    *(Spec(n, lambda c, a=a, side=side: combining(c, a, side), (u,)) for n, (a, u, side) in COMBINING.items()),
+    *(accented_spec(*entry) for entry in ACCENTED),
+    # Extended Latin
+    Spec("Hbar", lambda c: h_bar(c, capital=True), ("0126",), kern_like=("H", "H")),
+    Spec("hbar", lambda c: h_bar(c, capital=False), ("0127",), kern_like=("h", "h")),
+    Spec("Tbar", lambda c: t_bar(c, capital=True), ("0166",), kern_like=("T", "T")),
+    Spec("tbar", lambda c: t_bar(c, capital=False), ("0167",), kern_like=("t", "t")),
+    Spec("Ldot", lambda c: l_dot(c, capital=True), ("013F",), kern_like=("L", "L")),
+    Spec("ldot", lambda c: l_dot(c, capital=False), ("0140",), kern_like=("l", "periodcentered")),
+    Spec("periodcentered.loclCAT", lambda c: catalan_dot(c, case=False)),
+    Spec("periodcentered.loclCAT.case", lambda c: catalan_dot(c, case=True)),
+    Spec("IJ", lambda c: pair(c, "I", "J"), ("0132",), kern_like=("I", "J")),
+    Spec("ij", lambda c: pair(c, "i", "j"), ("0133",), kern_like=("i", "j")),
+    Spec("napostrophe", lambda c: pair(c, "quoteright", "n"), ("0149",), kern_like=("quoteright", "n")),
+    Spec("Eng", lambda c: eng(c, "N"), ("014A",), kern_like=("N", "N")),
+    Spec("eng", lambda c: eng(c, "n"), ("014B",), kern_like=("n", "n")),
+    Spec("longs", long_s, ("017F",), kern_like=("f", "f")),
+    Spec("Germandbls", cap_sharp_s, ("1E9E",), kern_like=("B", "B")),
+    Spec("i.loclTRK", lambda c: Drawing(c.width("i"), components=[("i", 0, 0)]), kern_like=("i", "i")),
+    # Greek, math and letterlike symbols
+    Spec("Omega", omega, ("03A9", "2126"), kern_like=("O", "O")),
+    Spec("pi", pi, ("03C0",)),
+    Spec("integral", integral, ("222B",)),
+    Spec("divisionslash", lambda c: shifted(c, "slash", 0), ("2215",)),
+    Spec("bulletoperator", bullet_operator, ("2219",)),
+    Spec("lozenge", lozenge, ("25CA",)),
+    Spec("numero", lambda c: pair(c, "N", "ordmasculine"), ("2116",)),
+    Spec("estimated", estimated, ("212E",)),
+    Spec("uni2113", litre, ("2113",)),
+    *(Spec(n, lambda c, a=a, b=b: vulgar(c, a, b), (u,)) for n, a, b, u in [
+        ("onethird", "one", "three", "2153"), ("twothirds", "two", "three", "2154"),
+        ("oneeighth", "one", "eight", "215B"), ("threeeighths", "three", "eight", "215C"),
+        ("fiveeighths", "five", "eight", "215D"), ("seveneighths", "seven", "eight", "215E"),
+    ]),
+    # Currency
+    Spec("ruble", ruble, ("20BD",)),
+    Spec("won", won, ("20A9",)),
+    Spec("dong", dong, ("20AB",)),
+    Spec("liraTurkish", lira, ("20BA",)),
+    Spec("rupeeIndian", rupee, ("20B9",)),
+    # Punctuation and spaces
+    Spec("uni2011", lambda c: shifted(c, "hyphen", 0), ("2011",)),
+    Spec("figuredash", figure_dash, ("2012",)),
+    Spec("uni2015", lambda c: shifted(c, "emdash", 0), ("2015",)),
+    Spec("apostrophemod", lambda c: shifted(c, "quoteright", 0), ("02BC",)),
+    Spec("figurespace", lambda c: Drawing(tabular_metrics(c)[0]), ("2007",)),
+    Spec("punctuationspace", lambda c: Drawing(c.width("period")), ("2008",)),
+    Spec("thinspace", lambda c: Drawing(200), ("2009",)),  # a fifth of the em; the hair space a tenth
+    Spec("hairspace", lambda c: Drawing(100), ("200A",)),
+    Spec("zerowidthspace", lambda c: Drawing(0), ("200B",)),
 ]
+
+LATE_SPECS: list[Spec] = [
+    Spec("kgreenlandic", kra, ("0138",), kern_like=("k.sc", "k.sc")),
+]
+"""Glyphs built from the small caps, so they are written after them."""
+
+ALTERNATE_FEATURES = [
+    "locl", "smcp", "c2sc", "ss01", "ss02", "ss03", "ss04", "cv01", "cv02", "cv03", "cv04", "cv05",
+    "zero", "tnum", "onum", "lnum", "case", "sups", "subs", "numr", "dnom",
+]
+"""Features whose single substitutions aalt collects, for the glyph alternates panel of design apps."""
+
 
 def cls(names: list[str], suffix: str = "") -> str:
     return "[" + " ".join(n + suffix for n in names) + "]"
@@ -1089,7 +1562,8 @@ def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
     alts = lambda first: [g.name[:-4] for g in font.glyphs if g.name.endswith(".alt") and g.name[0] == first and g.export]
     caps = capitals(font)
     lower = {sc[:-3]: sc for sc in caps.values() if font.glyphs[sc[:-3]]}
-    lower |= {"idotless": "i.sc", "jdotless": "j.sc"}
+    lower |= {"idotless": "i.sc", "jdotless": "j.sc", "i.loclTRK": "idotaccent.sc"}
+    lower.pop("germandbls", None)  # ß becomes SS in small caps, below
     # smcp and c2sc run before the stylistic sets (see FIRST), which then swap the
     # small caps for their alternates. Alternates set some other way get the plain small cap.
     with_alts = lambda m: {f"{n}.alt": sc for n, sc in m.items() if font.glyphs[f"{n}.alt"]} | m
@@ -1101,7 +1575,36 @@ def features(font: GSFont, italic: bool) -> dict[str, list[str]]:
     def stylistic_set(label: str, bases: list[str]) -> list[str]:
         return [f'featureNames {{\nname "{label}";\n}};', *alternates(bases)]
     a_label = "Double-story a" if italic else "Single-story a"
+    lining = [f for f in [*FIGURES, "zero.zero"] if font.glyphs[f]]
+    top_marks = ["dotaccentcomb", *(n for n, (_, _, side) in COMBINING.items() if side == "top")]
     return {
+        "ccmp": [
+            "lookup ccmp_soft_dot {",
+            f"@CombiningTopAccents = {cls(top_marks)};",
+            "lookupflag UseMarkFilteringSet @CombiningTopAccents;",
+            "sub i' @CombiningTopAccents by idotless;",
+            "sub j' @CombiningTopAccents by jdotless;",
+            "} ccmp_soft_dot;",
+        ],
+        "locl": [
+            "script latn;",
+            *(line for lang in ("ROM", "MOL") for line in (
+                f"language {lang};",
+                "sub [Scedilla scedilla Tcedilla tcedilla] by [Scommaaccent scommaaccent Tcommaaccent tcommaaccent];",
+            )),
+            "language CAT;",
+            "sub l periodcentered' l by periodcentered.loclCAT;",
+            "sub L periodcentered' L by periodcentered.loclCAT.case;",
+            "language NLD;",
+            "sub iacute j' by jacute;",
+            "sub Iacute J' by Jacute;",
+            # Turkish i keeps its dot in small caps (smcp maps i.loclTRK to the İ small cap).
+            *(line for lang in ("TRK", "AZE", "CRT") for line in (f"language {lang};", "sub i by i.loclTRK;")),
+        ],
+        "lnum": [
+            f"sub {cls(lining, '.osf')} by {cls(lining)};",
+            f"sub {cls(lining, '.tosf')} by {cls(lining, '.tf')};",
+        ],
         "ss01": stylistic_set(a_label, alts("a")),
         "ss02": stylistic_set("Alternate W", ["W"]),
         "ss03": stylistic_set("Alternate B and G", ["B", "G"]),
@@ -1211,14 +1714,20 @@ def write_layer(ctx: Ctx, glyph: GSGlyph, drawing: Drawing) -> None:
         layer.paths.append(path)
     for name, dx, dy in drawing.components:
         layer.components.append(GSComponent(name, offset=Point(round(dx + dy * slant), round(dy))))
+    for name, x, y in drawing.anchors:
+        layer.anchors.append(GSAnchor(name, Point(round(x + y * slant), round(y))))
     glyph.layers.append(layer)
 
 
-LABELS = ("featureNames", "cvParameters", "lookup ", "} ")
-"""Lines kept without checking glyph names: UI labels and lookup brackets."""
-FIRST = ("ccmp", "smcp", "c2sc")
-"""Features that must run before the rest, in this order: the stylistic sets and
-character variants act on small caps only if those exist by then."""
+LANGUAGES = ("ROM", "MOL", "CAT", "NLD", "TRK", "AZE", "CRT")
+"""Languages with their own forms in locl."""
+LABELS = ("featureNames", "cvParameters", "lookup ", "} ", "script ", "language ", "lookupflag ")
+"""Lines kept without checking glyph names: UI labels, lookup brackets and the
+script and language statements of locl."""
+FIRST = ("aalt", "ccmp", "locl", "smcp", "c2sc")
+"""Features that must come first, in this order: aalt by the spec, locl before
+smcp so Turkish i finds its small cap, and the stylistic sets and character
+variants act on small caps only if those exist by then."""
 LAST = ("calt",)
 """calt reads what the figure features made, so it runs after onum."""
 
@@ -1239,20 +1748,95 @@ def set_features(font: GSFont, italic: bool) -> None:
             existing.code = "\n".join(kept)
         else:
             font.features.append(GSFeature(name=tag, code="\n".join(kept)))
+    systems = ["DFLT dflt", "latn dflt", *(f"latn {lang}" for lang in LANGUAGES)]
+    prefix = next(p for p in font.featurePrefixes if p.name == "Languagesystems")
+    prefix.code = "\n".join(f"languagesystem {s};" for s in systems)
+    present = {f.name for f in font.features}
+    aalt = "\n".join(f"feature {tag};" for tag in ALTERNATE_FEATURES if tag in present)
+    if existing := next((f for f in font.features if f.name == "aalt"), None):
+        existing.code = aalt
+    else:
+        font.features.append(GSFeature(name="aalt", code=aalt))
     first = [f for tag in FIRST for f in font.features if f.name == tag]
     last = [f for tag in LAST for f in font.features if f.name == tag]
     font.features = first + [f for f in font.features if f.name not in FIRST + LAST] + last
+
+
+def group_kerning(font: GSFont, masters: list[GSFontMaster]) -> None:
+    """Kern every glyph that has no kerning group on that side through a group of
+    its own, and drop group pairs under KERN_MIN in every master. A pair of a group and a
+    lone glyph compiles to one pair per member of the group; a pair of two groups
+    to one class pair, which is what keeps GPOS small."""
+    attr = {"L": "rightKerningGroup", "R": "leftKerningGroup"}
+    for side in attr:
+        taken = {getattr(g, attr[side]) for g in font.glyphs}
+        keys = {k for table in font.kerning.values() for k in (table if side == "L" else (r for row in table.values() for r in row))}
+        for name in keys - taken:
+            if (glyph := font.glyphs[name]) and not getattr(glyph, attr[side]):
+                setattr(glyph, attr[side], name)
+    size = {side: Counter(getattr(g, attr[side]) for g in font.glyphs) for side in attr}
+
+    def key(name: str, side: str) -> str:
+        """A glyph alone in a group named after it is kerned through that group."""
+        glyph = font.glyphs[name]
+        if glyph and getattr(glyph, attr[side]) == name and size[side][name] == 1:
+            return f"@MMK_{side}_{name}"
+        return name
+
+    for mid in list(font.kerning):
+        font.kerning[mid] = {
+            key(left, "L"): {key(right, "R"): value for right, value in row.items()}
+            for left, row in font.kerning[mid].items()
+        }
+    # Only group pairs: a small exception still overrides a larger group value.
+    tables = [font.kerning.get(m.id, {}) for m in masters]
+    pairs = {(l, r) for t in tables for l, row in t.items() for r in row if l[0] == r[0] == "@"}
+    for left, right in pairs:
+        if all(abs(t.get(left, {}).get(right, 0)) < KERN_MIN for t in tables):
+            for t in tables:
+                t.get(left, {}).pop(right, None)
+    for t in tables:
+        for left in [l for l, row in t.items() if not row]:
+            del t[left]
+
+
+KERN_MIN = 5
+"""Kerning values below this, in every master, are noise and get dropped."""
+
+
+def generate(font: GSFont, specs: list[Spec], masters: list[GSFontMaster], make_ctx: Callable[[GSFontMaster], Ctx]) -> list[GSGlyph]:
+    """Add the glyphs of `specs` and draw them in every master."""
+    glyphs = {}
+    for spec in specs:
+        glyph = GSGlyph(spec.name)
+        glyph.export = True
+        if spec.unicodes:
+            glyph.unicodes = list(spec.unicodes)
+        if spec.groups:
+            glyph.leftKerningGroup, glyph.rightKerningGroup = spec.groups
+        if spec.kern_like:
+            glyph.leftKerningGroup = font.glyphs[spec.kern_like[0]].leftKerningGroup
+            glyph.rightKerningGroup = font.glyphs[spec.kern_like[1]].rightKerningGroup
+        font.glyphs.append(glyph)
+        glyphs[spec.name] = glyph
+    for m in masters:
+        ctx = make_ctx(m)
+        for spec in specs:
+            write_layer(ctx, glyphs[spec.name], spec.draw(ctx))
+    return list(glyphs.values())
 
 
 def main() -> None:
     for path in map(Path, sys.argv[1:]):
         font = glyphsLib.GSFont(path)
         italic = bool(font.masters[0].italicAngle)
-        specs = [s for s in SPECS if s.italic or not italic] + small_cap_specs(font)
-        for name in {s.name for s in SPECS} | {s.name for s in specs}:
+        keep = lambda specs: [s for s in specs if s.italic or not italic]
+        old_small_caps = small_cap_specs(font)
+        for name in {s.name for s in SPECS + LATE_SPECS + old_small_caps}:
             if font.glyphs[name]:
                 del font.glyphs[name]
         normal = [m for m in font.masters if is_source(m)]
+        group_kerning(font, normal)
         model = WeightModel(font, normal)
         slant = math.tan(math.radians(normal[0].italicAngle or 0))
         stems, hstems = {}, {}
@@ -1263,28 +1847,22 @@ def main() -> None:
             h = master_layer(font.glyphs["H"], m.id)
             ys = sorted({n.position.y for p in h.paths for n in p.nodes if 100 < n.position.y < 600})
             hstems[m.id] = ys[-1] - ys[0]
-        glyphs = {}
-        for spec in specs:
-            glyph = GSGlyph(spec.name)
-            glyph.export = True
-            if spec.unicodes:
-                glyph.unicodes = list(spec.unicodes)
-            if spec.groups:
-                glyph.leftKerningGroup, glyph.rightKerningGroup = spec.groups
-            font.glyphs.append(glyph)
-            glyphs[spec.name] = glyph
+        make_ctx = lambda m: Ctx(font, m, model, stems, hstems)
         for m in normal:
-            ctx = Ctx(font, m, model, stems, hstems)
-            for spec in specs:
-                write_layer(ctx, glyphs[spec.name], spec.draw(ctx))
+            add_anchors(make_ctx(m))
+        # In three passes: small caps need the capitals drawn first, and ĸ the small caps.
+        passes = [keep(SPECS), lambda: small_cap_specs(font), keep(LATE_SPECS)]
+        generated: list[GSGlyph] = []
+        for specs in passes:
+            generated += generate(font, specs() if callable(specs) else specs, normal, make_ctx)
         # Glyphs in the derived masters are rebuilt by derive_masters.py; drop stale layers.
         normal_ids = {m.id for m in normal}
-        for glyph in glyphs.values():
+        for glyph in generated:
             glyph.layers = [l for l in glyph.layers if l.layerId in normal_ids]
         small_cap_kerning(font, normal, list(capitals(font)))
         set_features(font, italic)
         save(font, path)
-        print(f"{path}: {len(specs)} glyphs")
+        print(f"{path}: {len(generated)} glyphs")
 
 
 if __name__ == "__main__":
