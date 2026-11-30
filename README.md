@@ -64,4 +64,4 @@ The generated masters are a starting point. Edit them in Glyphs like any other m
 
 ## License
 
-Bad is an interpretation of Metropolis, which is released under the [Unlicense](https://unlicense.org).
+Bad is released under the [SIL Open Font License 1.1](OFL.txt).

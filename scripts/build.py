@@ -76,9 +76,20 @@ def fontmake(*args: str) -> None:
     fontmake_main([*args, "-e", str(CONVERSION_ERROR), "--flatten-components", "--verbose", "WARNING"])
 
 
+COPYRIGHT = "Copyright 2026 Michael Wallner (https://github.com/coderscantina/bad-font)"
+LICENSE = (
+    "This Font Software is licensed under the SIL Open Font License, Version 1.1. "
+    "This license is available with a FAQ at: https://openfontlicense.org"
+)
+LICENSE_URL = "https://openfontlicense.org"
+"""The name table's copyright (ID 0), license (13) and license URL (14), as in OFL.txt."""
+
+
 def finish(font: TTFont) -> None:
     """Fixes every built font needs: what the Glyphs app export did on its own,
-    and what an unhinted TrueType font should carry."""
+    the license, and what an unhinted TrueType font should carry."""
+    for name_id, text in ((0, COPYRIGHT), (13, LICENSE), (14, LICENSE_URL)):
+        font["name"].setName(text, name_id, 3, 1, 0x409)
     space = font.getBestCmap()[0x20]
     for table in font["cmap"].tables:
         if table.isUnicode():
