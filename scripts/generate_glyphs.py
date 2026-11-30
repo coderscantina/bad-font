@@ -1252,6 +1252,12 @@ def pi(ctx: Ctx) -> Drawing:
     ])
 
 
+def flipped(ctx: Ctx, base: str) -> Drawing:
+    """The glyph flipped top to bottom around its x-height centre: λ from y."""
+    flip = transform(ctx.outline(base), lambda p: (p[0], XHEIGHT - p[1]))
+    return Drawing(ctx.width(base), [reverse(c) for c in flip])
+
+
 def integral(ctx: Ctx) -> Drawing:
     """∫: a stem from below the baseline to above cap height, hooked at both ends."""
     t = (ctx.V + ctx.H) / 2
@@ -1506,6 +1512,7 @@ SPECS: list[Spec] = [
     # Greek, math and letterlike symbols
     Spec("Omega", omega, ("03A9", "2126"), kern_like=("O", "O")),
     Spec("pi", pi, ("03C0",)),
+    Spec("lambda", lambda c: flipped(c, "y"), ("03BB",), italic=False, kern_like=("y", "y")),  # the italic has no Λ either
     Spec("integral", integral, ("222B",)),
     Spec("divisionslash", lambda c: shifted(c, "slash", 0), ("2215",)),
     Spec("bulletoperator", bullet_operator, ("2219",)),

@@ -52,7 +52,7 @@ code = "script latn;\012language ROM;\012sub [Scedilla scedilla Tcedilla tcedill
 name = locl;
 },
 {
-code = "sub a.alt by a.sc;\012sub aacute.alt by aacute.sc;\012sub abreve.alt by abreve.sc;\012sub acircumflex.alt by acircumflex.sc;\012sub adieresis.alt by adieresis.sc;\012sub agrave.alt by agrave.sc;\012sub amacron.alt by amacron.sc;\012sub aogonek.alt by aogonek.sc;\012sub aring.alt by aring.sc;\012sub atilde.alt by atilde.sc;\012sub a by a.sc;\012sub aacute by aacute.sc;\012sub abreve by abreve.sc;\012sub acircumflex by acircumflex.sc;\012sub adieresis by adieresis.sc;\012sub agrave by agrave.sc;\012sub amacron by amacron.sc;\012sub aogonek by aogonek.sc;\012sub aring by aring.sc;\012sub atilde by atilde.sc;\012sub ae by ae.sc;\012sub b by b.sc;\012sub c by c.sc;\012sub cacute by cacute.sc;\012sub ccaron by ccaron.sc;\012sub ccedilla by ccedilla.sc;\012sub d by d.sc;\012sub dcaron by dcaron.sc;\012sub dcroat by dcroat.sc;\012sub eth by eth.sc;\012sub e by e.sc;\012sub eacute by eacute.sc;\012sub ecaron by ecaron.sc;\012sub ecircumflex by ecircumflex.sc;\012sub edieresis by edieresis.sc;\012sub edotaccent by edotaccent.sc;\012sub edotbelow by edotbelow.sc;\012sub egrave by egrave.sc;\012sub emacron by emacron.sc;\012sub eogonek by eogonek.sc;\012sub etilde by etilde.sc;\012sub f by f.sc;\012sub g by g.sc;\012sub gbreve by gbreve.sc;\012sub gcommaaccent by gcommaaccent.sc;\012sub h by h.sc;\012sub i by i.sc;\012sub iacute by iacute.sc;\012sub icircumflex by icircumflex.sc;\012sub idieresis by idieresis.sc;\012sub igrave by igrave.sc;\012sub imacron by imacron.sc;\012sub iogonek by iogonek.sc;\012sub j by j.sc;\012sub k by k.sc;\012sub kcommaaccent by kcommaaccent.sc;\012sub l by l.sc;\012sub lacute by lacute.sc;\012sub lcaron by lcaron.sc;\012sub lslash by lslash.sc;\012sub m by m.sc;\012sub n by n.sc;\012sub nacute by nacute.sc;\012sub ncaron by ncaron.sc;\012sub ncommaaccent by ncommaaccent.sc;\012sub ntilde by ntilde.sc;\012sub o by o.sc;\012sub oacute by oacute.sc;\012sub ocircumflex by ocircumflex.sc;\012sub odieresis by odieresis.sc;\012sub ograve by ograve.sc;\012sub ohungarumlaut by ohungarumlaut.sc;\012sub omacron by omacron.sc;\012sub oslash by oslash.sc;\012sub otilde by otilde.sc;\012sub oe by oe.sc;\012sub p by p.sc;\012sub thorn by thorn.sc;\012sub q by q.sc;\012sub r by r.sc;\012sub racute by racute.sc;\012sub rcaron by rcaron.sc;\012sub rcommaaccent by rcommaaccent.sc;\012sub s by s.sc;\012sub sacute by sacute.sc;\012sub scaron by scaron.sc;\012sub scedilla by scedilla.sc;\012sub t by t.sc;\012sub tcaron by tcaron.sc;\012sub tcedilla by tcedilla.sc;\012sub u by u.sc;\012sub uacute by uacute.sc;\012sub ucircumflex by ucircumflex.sc;\012sub udieresis by udieresis.sc;\012sub ugrave by ugrave.sc;\012sub uhungarumlaut by uhungarumlaut.sc;\012sub umacron by umacron.sc;\012sub uogonek by uogonek.sc;\012sub uring by uring.sc;\012sub v by v.sc;\012sub w by w.sc;\012sub wacute by wacute.sc;\012sub wcircumflex by wcircumflex.sc;\012sub wdieresis by wdieresis.sc;\012sub wgrave by wgrave.sc;\012sub x by x.sc;\012sub y by y.sc;\012sub yacute by yacute.sc;\012sub ycircumflex by ycircumflex.sc;\012sub ydieresis by ydieresis.sc;\012sub ygrave by ygrave.sc;\012sub z by z.sc;\012sub zacute by zacute.sc;\012sub zcaron by zcaron.sc;\012sub zdotaccent by zdotaccent.sc;\012sub ccircumflex by ccircumflex.sc;\012sub cdotaccent by cdotaccent.sc;\012sub ebreve by ebreve.sc;\012sub gcircumflex by gcircumflex.sc;\012sub gdotaccent by gdotaccent.sc;\012sub hcircumflex by hcircumflex.sc;\012sub itilde by itilde.sc;\012sub ibreve by ibreve.sc;\012sub jcircumflex by jcircumflex.sc;\012sub lcommaaccent by lcommaaccent.sc;\012sub obreve by obreve.sc;\012sub scircumflex by scircumflex.sc;\012sub utilde by utilde.sc;\012sub ubreve by ubreve.sc;\012sub scommaaccent by scommaaccent.sc;\012sub tcommaaccent by tcommaaccent.sc;\012sub jacute by jacute.sc;\012sub hbar by hbar.sc;\012sub tbar by tbar.sc;\012sub ldot by ldot.sc;\012sub ij by ij.sc;\012sub eng by eng.sc;\012sub idotless by i.sc;\012sub jdotless by j.sc;\012sub i.loclTRK by idotaccent.sc;\012sub germandbls by s.sc s.sc;";
+code = "sub a.alt by a.sc;\012sub aacute.alt by aacute.sc;\012sub abreve.alt by abreve.sc;\012sub acircumflex.alt by acircumflex.sc;\012sub adieresis.alt by adieresis.sc;\012sub agrave.alt by agrave.sc;\012sub amacron.alt by amacron.sc;\012sub aogonek.alt by aogonek.sc;\012sub aring.alt by aring.sc;\012sub atilde.alt by atilde.sc;\012sub a by a.sc;\012sub aacute by aacute.sc;\012sub abreve by abreve.sc;\012sub acircumflex by acircumflex.sc;\012sub adieresis by adieresis.sc;\012sub agrave by agrave.sc;\012sub amacron by amacron.sc;\012sub aogonek by aogonek.sc;\012sub aring by aring.sc;\012sub atilde by atilde.sc;\012sub ae by ae.sc;\012sub b by b.sc;\012sub c by c.sc;\012sub cacute by cacute.sc;\012sub ccaron by ccaron.sc;\012sub ccedilla by ccedilla.sc;\012sub d by d.sc;\012sub dcaron by dcaron.sc;\012sub dcroat by dcroat.sc;\012sub eth by eth.sc;\012sub e by e.sc;\012sub eacute by eacute.sc;\012sub ecaron by ecaron.sc;\012sub ecircumflex by ecircumflex.sc;\012sub edieresis by edieresis.sc;\012sub edotaccent by edotaccent.sc;\012sub edotbelow by edotbelow.sc;\012sub egrave by egrave.sc;\012sub emacron by emacron.sc;\012sub eogonek by eogonek.sc;\012sub etilde by etilde.sc;\012sub f by f.sc;\012sub g by g.sc;\012sub gbreve by gbreve.sc;\012sub gcommaaccent by gcommaaccent.sc;\012sub h by h.sc;\012sub i by i.sc;\012sub iacute by iacute.sc;\012sub icircumflex by icircumflex.sc;\012sub idieresis by idieresis.sc;\012sub igrave by igrave.sc;\012sub imacron by imacron.sc;\012sub iogonek by iogonek.sc;\012sub j by j.sc;\012sub k by k.sc;\012sub kcommaaccent by kcommaaccent.sc;\012sub l by l.sc;\012sub lacute by lacute.sc;\012sub lcaron by lcaron.sc;\012sub lslash by lslash.sc;\012sub m by m.sc;\012sub n by n.sc;\012sub nacute by nacute.sc;\012sub ncaron by ncaron.sc;\012sub ncommaaccent by ncommaaccent.sc;\012sub ntilde by ntilde.sc;\012sub o by o.sc;\012sub oacute by oacute.sc;\012sub ocircumflex by ocircumflex.sc;\012sub odieresis by odieresis.sc;\012sub ograve by ograve.sc;\012sub ohungarumlaut by ohungarumlaut.sc;\012sub omacron by omacron.sc;\012sub oslash by oslash.sc;\012sub otilde by otilde.sc;\012sub oe by oe.sc;\012sub p by p.sc;\012sub thorn by thorn.sc;\012sub q by q.sc;\012sub r by r.sc;\012sub racute by racute.sc;\012sub rcaron by rcaron.sc;\012sub rcommaaccent by rcommaaccent.sc;\012sub s by s.sc;\012sub sacute by sacute.sc;\012sub scaron by scaron.sc;\012sub scedilla by scedilla.sc;\012sub t by t.sc;\012sub tcaron by tcaron.sc;\012sub tcedilla by tcedilla.sc;\012sub u by u.sc;\012sub uacute by uacute.sc;\012sub ucircumflex by ucircumflex.sc;\012sub udieresis by udieresis.sc;\012sub ugrave by ugrave.sc;\012sub uhungarumlaut by uhungarumlaut.sc;\012sub umacron by umacron.sc;\012sub uogonek by uogonek.sc;\012sub uring by uring.sc;\012sub v by v.sc;\012sub w by w.sc;\012sub wacute by wacute.sc;\012sub wcircumflex by wcircumflex.sc;\012sub wdieresis by wdieresis.sc;\012sub wgrave by wgrave.sc;\012sub x by x.sc;\012sub y by y.sc;\012sub yacute by yacute.sc;\012sub ycircumflex by ycircumflex.sc;\012sub ydieresis by ydieresis.sc;\012sub ygrave by ygrave.sc;\012sub z by z.sc;\012sub zacute by zacute.sc;\012sub zcaron by zcaron.sc;\012sub zdotaccent by zdotaccent.sc;\012sub lambda by lambda.sc;\012sub ccircumflex by ccircumflex.sc;\012sub cdotaccent by cdotaccent.sc;\012sub ebreve by ebreve.sc;\012sub gcircumflex by gcircumflex.sc;\012sub gdotaccent by gdotaccent.sc;\012sub hcircumflex by hcircumflex.sc;\012sub itilde by itilde.sc;\012sub ibreve by ibreve.sc;\012sub jcircumflex by jcircumflex.sc;\012sub lcommaaccent by lcommaaccent.sc;\012sub obreve by obreve.sc;\012sub scircumflex by scircumflex.sc;\012sub utilde by utilde.sc;\012sub ubreve by ubreve.sc;\012sub scommaaccent by scommaaccent.sc;\012sub tcommaaccent by tcommaaccent.sc;\012sub jacute by jacute.sc;\012sub hbar by hbar.sc;\012sub tbar by tbar.sc;\012sub ldot by ldot.sc;\012sub ij by ij.sc;\012sub eng by eng.sc;\012sub idotless by i.sc;\012sub jdotless by j.sc;\012sub i.loclTRK by idotaccent.sc;\012sub germandbls by s.sc s.sc;";
 name = smcp;
 },
 {
@@ -144,7 +144,7 @@ code = "sub [zero.osf one.osf two.osf three.osf four.osf five.osf six.osf seven.
 name = lnum;
 },
 {
-code = "@calt_upper = [A Aacute Abreve Acircumflex Adieresis Agrave Amacron Aogonek Aring Atilde AE B C Cacute Ccaron Ccedilla D Dcaron Dcroat Eth E Eacute Ecaron Ecircumflex Edieresis Edotaccent Edotbelow Egrave Emacron Eogonek Etilde F G Gbreve Gcommaaccent H I Iacute Icircumflex Idieresis Idotaccent Igrave Imacron Iogonek J K Kcommaaccent L Lacute Lcaron Lslash M N Nacute Ncaron Ncommaaccent Ntilde O Oacute Ocircumflex Odieresis Ograve Ohungarumlaut Omacron Oslash Otilde OE P Thorn Q R Racute Rcaron Rcommaaccent S Sacute Scaron Scedilla T Tcaron Tcedilla U Uacute Ucircumflex Udieresis Ugrave Uhungarumlaut Umacron Uogonek Uring V W Wacute Wcircumflex Wdieresis Wgrave X Y Yacute Ycircumflex Ydieresis Ygrave Z Zacute Zcaron Zdotaccent B.alt G.alt W.alt Lambda A.alt Aacute.alt Abreve.alt Acircumflex.alt Adieresis.alt Agrave.alt Amacron.alt Aogonek.alt Aring.alt Atilde.alt Ccircumflex Cdotaccent Ebreve Gcircumflex Gdotaccent Hcircumflex Itilde Ibreve Jcircumflex Lcommaaccent Obreve Scircumflex Utilde Ubreve Scommaaccent Tcommaaccent Jacute Hbar Tbar Ldot IJ Eng Germandbls Omega zero one two three four five six seven eight nine zero.tf one.tf two.tf three.tf four.tf five.tf six.tf seven.tf eight.tf nine.tf zero.zero zero.zero.tf];\012@calt_lower = [a aacute abreve acircumflex adieresis agrave amacron aogonek aring atilde ae b c cacute ccaron ccedilla d dcaron dcroat eth e eacute ecaron ecircumflex edieresis edotaccent edotbelow egrave emacron eogonek etilde f g gbreve gcommaaccent h i idotless iacute icircumflex idieresis igrave imacron iogonek j jdotless k kcommaaccent l lacute lcaron lslash m n nacute ncaron ncommaaccent ntilde o oacute ocircumflex odieresis ograve ohungarumlaut omacron oslash otilde oe p thorn q r racute rcaron rcommaaccent s sacute scaron scedilla germandbls t tcaron tcedilla u uacute ucircumflex udieresis ugrave uhungarumlaut umacron uogonek uring v w wacute wcircumflex wdieresis wgrave x y yacute ycircumflex ydieresis ygrave z zacute zcaron zdotaccent a.alt aacute.alt abreve.alt acircumflex.alt adieresis.alt agrave.alt amacron.alt aogonek.alt aring.alt atilde.alt zero.osf one.osf two.osf three.osf four.osf five.osf six.osf seven.osf eight.osf nine.osf zero.zero.osf zero.tosf one.tosf two.tosf three.tosf four.tosf five.tosf six.tosf seven.tosf eight.tosf nine.tosf zero.zero.tosf zero.sc one.sc two.sc three.sc four.sc five.sc six.sc seven.sc eight.sc nine.sc ampersand.sc exclam.sc exclamdown.sc question.sc questiondown.sc percent.sc perthousand.sc zero.zero.sc ordfeminine ordmasculine mu ccircumflex cdotaccent ebreve gcircumflex gdotaccent hcircumflex itilde ibreve jcircumflex lcommaaccent obreve scircumflex utilde ubreve scommaaccent tcommaaccent jacute hbar tbar ldot ij napostrophe eng longs i.loclTRK pi a.sc aacute.sc abreve.sc acircumflex.sc adieresis.sc agrave.sc amacron.sc aogonek.sc aring.sc atilde.sc ae.sc b.sc c.sc cacute.sc ccaron.sc ccedilla.sc d.sc dcaron.sc dcroat.sc eth.sc e.sc eacute.sc ecaron.sc ecircumflex.sc edieresis.sc edotaccent.sc edotbelow.sc egrave.sc emacron.sc eogonek.sc etilde.sc f.sc g.sc gbreve.sc gcommaaccent.sc h.sc i.sc iacute.sc icircumflex.sc idieresis.sc idotaccent.sc igrave.sc imacron.sc iogonek.sc j.sc k.sc kcommaaccent.sc l.sc lacute.sc lcaron.sc lslash.sc m.sc n.sc nacute.sc ncaron.sc ncommaaccent.sc ntilde.sc o.sc oacute.sc ocircumflex.sc odieresis.sc ograve.sc ohungarumlaut.sc omacron.sc oslash.sc otilde.sc oe.sc p.sc thorn.sc q.sc r.sc racute.sc rcaron.sc rcommaaccent.sc s.sc sacute.sc scaron.sc scedilla.sc t.sc tcaron.sc tcedilla.sc u.sc uacute.sc ucircumflex.sc udieresis.sc ugrave.sc uhungarumlaut.sc umacron.sc uogonek.sc uring.sc v.sc w.sc wacute.sc wcircumflex.sc wdieresis.sc wgrave.sc x.sc y.sc yacute.sc ycircumflex.sc ydieresis.sc ygrave.sc z.sc zacute.sc zcaron.sc zdotaccent.sc b.sc.alt g.sc.alt w.sc.alt lambda.sc a.sc.alt aacute.sc.alt abreve.sc.alt acircumflex.sc.alt adieresis.sc.alt agrave.sc.alt amacron.sc.alt aogonek.sc.alt aring.sc.alt atilde.sc.alt ccircumflex.sc cdotaccent.sc ebreve.sc gcircumflex.sc gdotaccent.sc hcircumflex.sc itilde.sc ibreve.sc jcircumflex.sc lcommaaccent.sc obreve.sc scircumflex.sc utilde.sc ubreve.sc scommaaccent.sc tcommaaccent.sc jacute.sc hbar.sc tbar.sc ldot.sc ij.sc eng.sc germandbls.sc omega.sc kgreenlandic];\012lookup calt_arrows {\012sub less [hyphen hyphen.case] [hyphen hyphen.case] [hyphen hyphen.case] greater by less_hyphen_hyphen_hyphen_greater.liga;\012sub [hyphen hyphen.case] [hyphen hyphen.case] [hyphen hyphen.case] greater by hyphen_hyphen_hyphen_greater.liga;\012sub equal equal equal greater by equal_equal_equal_greater.liga;\012sub less [hyphen hyphen.case] [hyphen hyphen.case] [hyphen hyphen.case] by less_hyphen_hyphen_hyphen.liga;\012sub less [hyphen hyphen.case] [hyphen hyphen.case] greater by less_hyphen_hyphen_greater.liga;\012sub [hyphen hyphen.case] [hyphen hyphen.case] greater by hyphen_hyphen_greater.liga;\012sub equal equal greater by equal_equal_greater.liga;\012sub less [hyphen hyphen.case] [hyphen hyphen.case] by less_hyphen_hyphen.liga;\012sub less [hyphen hyphen.case] greater by less_hyphen_greater.liga;\012sub [hyphen hyphen.case] greater by hyphen_greater.liga;\012sub equal greater by equal_greater.liga;\012sub less [hyphen hyphen.case] by less_hyphen.liga;\012} calt_arrows;\012lookup calt_case {\012ignore sub @calt_lower [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]';\012ignore sub [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]' @calt_lower;\012sub @calt_upper [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]' by [hyphen.case uni2010.case endash.case emdash.case parenleft.case parenright.case bracketleft.case bracketright.case braceleft.case braceright.case guilsinglleft.case guilsinglright.case guillemetleft.case guillemetright.case bullet.case periodcentered.case at.case colon.case asterisk.case];\012sub [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]' @calt_upper by [hyphen.case uni2010.case endash.case emdash.case parenleft.case parenright.case bracketleft.case bracketright.case braceleft.case braceright.case guilsinglleft.case guilsinglright.case guillemetleft.case guillemetright.case bullet.case periodcentered.case at.case colon.case asterisk.case];\012} calt_case;\012lookup calt_math {\012rsub [plus minus equal multiply divide plusminus notequal less greater lessequal greaterequal approxequal]' [@calt_lower plus.lc minus.lc equal.lc multiply.lc divide.lc plusminus.lc notequal.lc less.lc greater.lc lessequal.lc greaterequal.lc approxequal.lc] by [plus.lc minus.lc equal.lc multiply.lc divide.lc plusminus.lc notequal.lc less.lc greater.lc lessequal.lc greaterequal.lc approxequal.lc];\012} calt_math;";
+code = "@calt_upper = [A Aacute Abreve Acircumflex Adieresis Agrave Amacron Aogonek Aring Atilde AE B C Cacute Ccaron Ccedilla D Dcaron Dcroat Eth E Eacute Ecaron Ecircumflex Edieresis Edotaccent Edotbelow Egrave Emacron Eogonek Etilde F G Gbreve Gcommaaccent H I Iacute Icircumflex Idieresis Idotaccent Igrave Imacron Iogonek J K Kcommaaccent L Lacute Lcaron Lslash M N Nacute Ncaron Ncommaaccent Ntilde O Oacute Ocircumflex Odieresis Ograve Ohungarumlaut Omacron Oslash Otilde OE P Thorn Q R Racute Rcaron Rcommaaccent S Sacute Scaron Scedilla T Tcaron Tcedilla U Uacute Ucircumflex Udieresis Ugrave Uhungarumlaut Umacron Uogonek Uring V W Wacute Wcircumflex Wdieresis Wgrave X Y Yacute Ycircumflex Ydieresis Ygrave Z Zacute Zcaron Zdotaccent B.alt G.alt W.alt Lambda A.alt Aacute.alt Abreve.alt Acircumflex.alt Adieresis.alt Agrave.alt Amacron.alt Aogonek.alt Aring.alt Atilde.alt Ccircumflex Cdotaccent Ebreve Gcircumflex Gdotaccent Hcircumflex Itilde Ibreve Jcircumflex Lcommaaccent Obreve Scircumflex Utilde Ubreve Scommaaccent Tcommaaccent Jacute Hbar Tbar Ldot IJ Eng Germandbls Omega zero one two three four five six seven eight nine zero.tf one.tf two.tf three.tf four.tf five.tf six.tf seven.tf eight.tf nine.tf zero.zero zero.zero.tf];\012@calt_lower = [a aacute abreve acircumflex adieresis agrave amacron aogonek aring atilde ae b c cacute ccaron ccedilla d dcaron dcroat eth e eacute ecaron ecircumflex edieresis edotaccent edotbelow egrave emacron eogonek etilde f g gbreve gcommaaccent h i idotless iacute icircumflex idieresis igrave imacron iogonek j jdotless k kcommaaccent l lacute lcaron lslash m n nacute ncaron ncommaaccent ntilde o oacute ocircumflex odieresis ograve ohungarumlaut omacron oslash otilde oe p thorn q r racute rcaron rcommaaccent s sacute scaron scedilla germandbls t tcaron tcedilla u uacute ucircumflex udieresis ugrave uhungarumlaut umacron uogonek uring v w wacute wcircumflex wdieresis wgrave x y yacute ycircumflex ydieresis ygrave z zacute zcaron zdotaccent a.alt aacute.alt abreve.alt acircumflex.alt adieresis.alt agrave.alt amacron.alt aogonek.alt aring.alt atilde.alt zero.osf one.osf two.osf three.osf four.osf five.osf six.osf seven.osf eight.osf nine.osf zero.zero.osf zero.tosf one.tosf two.tosf three.tosf four.tosf five.tosf six.tosf seven.tosf eight.tosf nine.tosf zero.zero.tosf zero.sc one.sc two.sc three.sc four.sc five.sc six.sc seven.sc eight.sc nine.sc ampersand.sc exclam.sc exclamdown.sc question.sc questiondown.sc percent.sc perthousand.sc zero.zero.sc ordfeminine ordmasculine mu ccircumflex cdotaccent ebreve gcircumflex gdotaccent hcircumflex itilde ibreve jcircumflex lcommaaccent obreve scircumflex utilde ubreve scommaaccent tcommaaccent jacute hbar tbar ldot ij napostrophe eng longs i.loclTRK pi lambda a.sc aacute.sc abreve.sc acircumflex.sc adieresis.sc agrave.sc amacron.sc aogonek.sc aring.sc atilde.sc ae.sc b.sc c.sc cacute.sc ccaron.sc ccedilla.sc d.sc dcaron.sc dcroat.sc eth.sc e.sc eacute.sc ecaron.sc ecircumflex.sc edieresis.sc edotaccent.sc edotbelow.sc egrave.sc emacron.sc eogonek.sc etilde.sc f.sc g.sc gbreve.sc gcommaaccent.sc h.sc i.sc iacute.sc icircumflex.sc idieresis.sc idotaccent.sc igrave.sc imacron.sc iogonek.sc j.sc k.sc kcommaaccent.sc l.sc lacute.sc lcaron.sc lslash.sc m.sc n.sc nacute.sc ncaron.sc ncommaaccent.sc ntilde.sc o.sc oacute.sc ocircumflex.sc odieresis.sc ograve.sc ohungarumlaut.sc omacron.sc oslash.sc otilde.sc oe.sc p.sc thorn.sc q.sc r.sc racute.sc rcaron.sc rcommaaccent.sc s.sc sacute.sc scaron.sc scedilla.sc t.sc tcaron.sc tcedilla.sc u.sc uacute.sc ucircumflex.sc udieresis.sc ugrave.sc uhungarumlaut.sc umacron.sc uogonek.sc uring.sc v.sc w.sc wacute.sc wcircumflex.sc wdieresis.sc wgrave.sc x.sc y.sc yacute.sc ycircumflex.sc ydieresis.sc ygrave.sc z.sc zacute.sc zcaron.sc zdotaccent.sc b.sc.alt g.sc.alt w.sc.alt lambda.sc a.sc.alt aacute.sc.alt abreve.sc.alt acircumflex.sc.alt adieresis.sc.alt agrave.sc.alt amacron.sc.alt aogonek.sc.alt aring.sc.alt atilde.sc.alt ccircumflex.sc cdotaccent.sc ebreve.sc gcircumflex.sc gdotaccent.sc hcircumflex.sc itilde.sc ibreve.sc jcircumflex.sc lcommaaccent.sc obreve.sc scircumflex.sc utilde.sc ubreve.sc scommaaccent.sc tcommaaccent.sc jacute.sc hbar.sc tbar.sc ldot.sc ij.sc eng.sc germandbls.sc omega.sc kgreenlandic];\012lookup calt_arrows {\012sub less [hyphen hyphen.case] [hyphen hyphen.case] [hyphen hyphen.case] greater by less_hyphen_hyphen_hyphen_greater.liga;\012sub [hyphen hyphen.case] [hyphen hyphen.case] [hyphen hyphen.case] greater by hyphen_hyphen_hyphen_greater.liga;\012sub equal equal equal greater by equal_equal_equal_greater.liga;\012sub less [hyphen hyphen.case] [hyphen hyphen.case] [hyphen hyphen.case] by less_hyphen_hyphen_hyphen.liga;\012sub less [hyphen hyphen.case] [hyphen hyphen.case] greater by less_hyphen_hyphen_greater.liga;\012sub [hyphen hyphen.case] [hyphen hyphen.case] greater by hyphen_hyphen_greater.liga;\012sub equal equal greater by equal_equal_greater.liga;\012sub less [hyphen hyphen.case] [hyphen hyphen.case] by less_hyphen_hyphen.liga;\012sub less [hyphen hyphen.case] greater by less_hyphen_greater.liga;\012sub [hyphen hyphen.case] greater by hyphen_greater.liga;\012sub equal greater by equal_greater.liga;\012sub less [hyphen hyphen.case] by less_hyphen.liga;\012} calt_arrows;\012lookup calt_case {\012ignore sub @calt_lower [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]';\012ignore sub [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]' @calt_lower;\012sub @calt_upper [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]' by [hyphen.case uni2010.case endash.case emdash.case parenleft.case parenright.case bracketleft.case bracketright.case braceleft.case braceright.case guilsinglleft.case guilsinglright.case guillemetleft.case guillemetright.case bullet.case periodcentered.case at.case colon.case asterisk.case];\012sub [hyphen uni2010 endash emdash parenleft parenright bracketleft bracketright braceleft braceright guilsinglleft guilsinglright guillemetleft guillemetright bullet periodcentered at colon asterisk]' @calt_upper by [hyphen.case uni2010.case endash.case emdash.case parenleft.case parenright.case bracketleft.case bracketright.case braceleft.case braceright.case guilsinglleft.case guilsinglright.case guillemetleft.case guillemetright.case bullet.case periodcentered.case at.case colon.case asterisk.case];\012} calt_case;\012lookup calt_math {\012rsub [plus minus equal multiply divide plusminus notequal less greater lessequal greaterequal approxequal]' [@calt_lower plus.lc minus.lc equal.lc multiply.lc divide.lc plusminus.lc notequal.lc less.lc greater.lc lessequal.lc greaterequal.lc approxequal.lc] by [plus.lc minus.lc equal.lc multiply.lc divide.lc plusminus.lc notequal.lc less.lc greater.lc lessequal.lc greaterequal.lc approxequal.lc];\012} calt_math;";
 name = calt;
 }
 );
@@ -315099,6 +315099,572 @@ width = 967;
 }
 );
 unicode = 03C0;
+},
+{
+glyphname = lambda;
+layers = (
+{
+layerId = "3B040282-CF47-4846-BCAF-7BFF90FB63BC";
+paths = (
+{
+closed = 1;
+nodes = (
+"113 697 OFFCURVE",
+"82 691 OFFCURVE",
+"59 680 CURVE SMOOTH",
+"69 643 LINE",
+"92 654 OFFCURVE",
+"118 661 OFFCURVE",
+"141 661 CURVE SMOOTH",
+"187 661 OFFCURVE",
+"225 642 OFFCURVE",
+"243 611 CURVE SMOOTH",
+"274 538 LINE",
+"44 0 LINE",
+"83 0 LINE",
+"293 492 LINE",
+"495 0 LINE",
+"534 0 LINE",
+"291 593 LINE",
+"263 662 OFFCURVE",
+"214 696 OFFCURVE",
+"141 697 CURVE SMOOTH"
+);
+}
+);
+width = 578;
+},
+{
+layerId = "35616FF6-3D9C-499B-B113-AC9E0DB5842A";
+paths = (
+{
+closed = 1;
+nodes = (
+"121 697 OFFCURVE",
+"93 691 OFFCURVE",
+"69 680 CURVE SMOOTH",
+"87 616 LINE",
+"105 625 OFFCURVE",
+"126 629 OFFCURVE",
+"148 629 CURVE SMOOTH",
+"181 629 OFFCURVE",
+"203 618 OFFCURVE",
+"223 583 CURVE SMOOTH",
+"253 519 LINE",
+"28 0 LINE",
+"111 0 LINE",
+"292 430 LINE",
+"463 0 LINE",
+"544 0 LINE",
+"308 575 LINE",
+"272 663 OFFCURVE",
+"222 696 OFFCURVE",
+"151 697 CURVE SMOOTH"
+);
+}
+);
+width = 572;
+},
+{
+layerId = "A0D976AB-773B-4D3A-9F7E-7A0C42AF1E7B";
+paths = (
+{
+closed = 1;
+nodes = (
+"153 697 OFFCURVE",
+"86 680 OFFCURVE",
+"44 655 CURVE SMOOTH",
+"83 531 LINE",
+"112 548 OFFCURVE",
+"142 560 OFFCURVE",
+"156 560 CURVE SMOOTH",
+"179 560 OFFCURVE",
+"204 548 OFFCURVE",
+"215 531 CURVE SMOOTH",
+"218 524 LINE",
+"9 0 LINE",
+"206 0 LINE",
+"312 319 LINE",
+"412 0 LINE",
+"606 0 LINE",
+"411 521 LINE",
+"369 632 OFFCURVE",
+"293 697 OFFCURVE",
+"205 697 CURVE SMOOTH"
+);
+}
+);
+width = 612;
+},
+{
+layerId = "24DA8397-F8C7-5A6A-BFB6-F9AC81FFDE33";
+paths = (
+{
+closed = 1;
+nodes = (
+"62 697 OFFCURVE",
+"32 697 OFFCURVE",
+"36 680 CURVE SMOOTH",
+"44 643 LINE",
+"55 654 OFFCURVE",
+"66 661 OFFCURVE",
+"80 661 CURVE SMOOTH",
+"105 661 OFFCURVE",
+"119 643 OFFCURVE",
+"126 611 CURVE SMOOTH",
+"143 538 LINE",
+"18 0 LINE",
+"56 0 LINE",
+"161 492 LINE",
+"261 0 LINE",
+"297 0 LINE",
+"166 593 LINE",
+"148 662 OFFCURVE",
+"121 696 OFFCURVE",
+"81 697 CURVE SMOOTH"
+);
+}
+);
+width = 316;
+},
+{
+layerId = "E27DCFC9-2EDA-5FF5-8946-10117E6E9692";
+paths = (
+{
+closed = 1;
+nodes = (
+"66 697 OFFCURVE",
+"28 698 OFFCURVE",
+"32 680 CURVE SMOOTH",
+"45 616 LINE",
+"56 625 OFFCURVE",
+"67 629 OFFCURVE",
+"79 629 CURVE SMOOTH",
+"98 629 OFFCURVE",
+"110 619 OFFCURVE",
+"116 583 CURVE SMOOTH",
+"126 519 LINE",
+"11 0 LINE",
+"76 0 LINE",
+"157 430 LINE",
+"233 0 LINE",
+"297 0 LINE",
+"181 575 LINE",
+"161 663 OFFCURVE",
+"130 696 OFFCURVE",
+"89 697 CURVE SMOOTH"
+);
+}
+);
+width = 308;
+},
+{
+layerId = "5AE0BA95-5C03-5FCF-8DFB-7183B6DFB6DA";
+paths = (
+{
+closed = 1;
+nodes = (
+"79 697 OFFCURVE",
+"16 689 OFFCURVE",
+"22 655 CURVE SMOOTH",
+"45 531 LINE",
+"61 548 OFFCURVE",
+"77 560 OFFCURVE",
+"85 560 CURVE SMOOTH",
+"99 560 OFFCURVE",
+"116 553 OFFCURVE",
+"116 531 CURVE SMOOTH",
+"116 524 LINE",
+"4 0 LINE",
+"118 0 LINE",
+"171 319 LINE",
+"221 0 LINE",
+"333 0 LINE",
+"229 521 LINE",
+"206 632 OFFCURVE",
+"173 697 OFFCURVE",
+"115 697 CURVE SMOOTH"
+);
+}
+);
+width = 335;
+},
+{
+layerId = "B171D8C8-BCF5-5CEF-A664-EADF97F9B7B2";
+paths = (
+{
+closed = 1;
+nodes = (
+"161 697 OFFCURVE",
+"72 713 OFFCURVE",
+"82 680 CURVE SMOOTH",
+"93 643 LINE",
+"128 654 OFFCURVE",
+"168 661 OFFCURVE",
+"202 661 CURVE SMOOTH",
+"274 661 OFFCURVE",
+"339 645 OFFCURVE",
+"360 611 CURVE SMOOTH",
+"406 538 LINE",
+"70 0 LINE",
+"110 0 LINE",
+"425 492 LINE",
+"730 0 LINE",
+"771 0 LINE",
+"415 593 LINE",
+"378 662 OFFCURVE",
+"307 696 OFFCURVE",
+"201 697 CURVE SMOOTH"
+);
+}
+);
+width = 841;
+},
+{
+layerId = "B21F6376-BF6F-543B-B4AF-44F1AADFA571";
+paths = (
+{
+closed = 1;
+nodes = (
+"170 697 OFFCURVE",
+"82 714 OFFCURVE",
+"93 680 CURVE SMOOTH",
+"113 616 LINE",
+"143 625 OFFCURVE",
+"177 629 OFFCURVE",
+"210 629 CURVE SMOOTH",
+"267 629 OFFCURVE",
+"313 619 OFFCURVE",
+"338 583 CURVE SMOOTH",
+"382 519 LINE",
+"52 0 LINE",
+"141 0 LINE",
+"424 430 LINE",
+"695 0 LINE",
+"782 0 LINE",
+"434 575 LINE",
+"388 663 OFFCURVE",
+"316 696 OFFCURVE",
+"212 697 CURVE SMOOTH"
+);
+}
+);
+width = 834;
+},
+{
+layerId = "B4A646F2-E754-5D5D-B0EB-DDC35AD7E897";
+paths = (
+{
+closed = 1;
+nodes = (
+"213 697 OFFCURVE",
+"61 710 OFFCURVE",
+"82 655 CURVE SMOOTH",
+"129 531 LINE",
+"166 548 OFFCURVE",
+"206 560 OFFCURVE",
+"233 560 CURVE SMOOTH",
+"274 560 OFFCURVE",
+"306 540 OFFCURVE",
+"332 531 CURVE SMOOTH",
+"353 524 LINE",
+"25 0 LINE",
+"256 0 LINE",
+"463 319 LINE",
+"658 0 LINE",
+"885 0 LINE",
+"563 521 LINE",
+"503 632 OFFCURVE",
+"403 697 OFFCURVE",
+"279 697 CURVE SMOOTH"
+);
+}
+);
+width = 907;
+},
+{
+layerId = "B3A15B45-0798-5578-A834-3FBC92B8B576";
+paths = (
+{
+closed = 1;
+nodes = (
+"134 709 OFFCURVE",
+"103 704 OFFCURVE",
+"80 695 CURVE SMOOTH",
+"91 661 LINE",
+"114 670 OFFCURVE",
+"139 676 OFFCURVE",
+"162 676 CURVE SMOOTH",
+"206 676 OFFCURVE",
+"242 661 OFFCURVE",
+"260 635 CURVE SMOOTH",
+"291 577 LINE",
+"62 0 LINE",
+"107 0 LINE",
+"313 522 LINE",
+"511 0 LINE",
+"555 0 LINE",
+"313 622 LINE",
+"284 680 OFFCURVE",
+"235 708 OFFCURVE",
+"162 709 CURVE SMOOTH"
+);
+}
+);
+width = 617;
+},
+{
+layerId = "A1EDC6E8-45E3-5037-853A-A7883FD46CC2";
+paths = (
+{
+closed = 1;
+nodes = (
+"142 709 OFFCURVE",
+"113 703 OFFCURVE",
+"88 694 CURVE SMOOTH",
+"107 640 LINE",
+"125 647 OFFCURVE",
+"147 651 OFFCURVE",
+"168 651 CURVE SMOOTH",
+"201 651 OFFCURVE",
+"223 642 OFFCURVE",
+"243 614 CURVE SMOOTH",
+"272 561 LINE",
+"47 0 LINE",
+"135 0 LINE",
+"313 460 LINE",
+"481 0 LINE",
+"566 0 LINE",
+"332 607 LINE",
+"296 680 OFFCURVE",
+"245 708 OFFCURVE",
+"173 709 CURVE SMOOTH"
+);
+}
+);
+width = 614;
+},
+{
+layerId = "9F7932D3-E356-5035-8345-133895812765";
+paths = (
+{
+closed = 1;
+nodes = (
+"173 709 OFFCURVE",
+"106 695 OFFCURVE",
+"64 674 CURVE SMOOTH",
+"103 573 LINE",
+"132 587 OFFCURVE",
+"162 597 OFFCURVE",
+"176 597 CURVE SMOOTH",
+"199 597 OFFCURVE",
+"224 587 OFFCURVE",
+"235 573 CURVE SMOOTH",
+"238 566 LINE",
+"29 0 LINE",
+"226 0 LINE",
+"332 345 LINE",
+"432 0 LINE",
+"626 0 LINE",
+"431 563 LINE",
+"389 655 OFFCURVE",
+"313 709 OFFCURVE",
+"225 709 CURVE SMOOTH"
+);
+}
+);
+width = 652;
+},
+{
+layerId = "A9106077-8B96-5A39-A96D-F7A731445C79";
+paths = (
+{
+closed = 1;
+nodes = (
+"73 709 OFFCURVE",
+"41 709 OFFCURVE",
+"45 695 CURVE SMOOTH",
+"54 661 LINE",
+"65 670 OFFCURVE",
+"76 676 OFFCURVE",
+"90 676 CURVE SMOOTH",
+"114 676 OFFCURVE",
+"128 662 OFFCURVE",
+"135 635 CURVE SMOOTH",
+"151 577 LINE",
+"27 0 LINE",
+"69 0 LINE",
+"170 522 LINE",
+"267 0 LINE",
+"307 0 LINE",
+"178 622 LINE",
+"160 680 OFFCURVE",
+"132 708 OFFCURVE",
+"92 709 CURVE SMOOTH"
+);
+}
+);
+width = 335;
+},
+{
+layerId = "DA0D229A-314F-5CBF-83DC-0837EDF9F34A";
+paths = (
+{
+closed = 1;
+nodes = (
+"77 709 OFFCURVE",
+"38 709 OFFCURVE",
+"42 694 CURVE SMOOTH",
+"55 640 LINE",
+"66 647 OFFCURVE",
+"77 651 OFFCURVE",
+"89 651 CURVE SMOOTH",
+"108 651 OFFCURVE",
+"120 643 OFFCURVE",
+"126 614 CURVE SMOOTH",
+"136 561 LINE",
+"21 0 LINE",
+"88 0 LINE",
+"168 460 LINE",
+"243 0 LINE",
+"308 0 LINE",
+"193 607 LINE",
+"173 680 OFFCURVE",
+"142 708 OFFCURVE",
+"100 709 CURVE SMOOTH"
+);
+}
+);
+width = 329;
+},
+{
+layerId = "14E2A488-A1FA-53B4-8044-2D5750ECFED7";
+paths = (
+{
+closed = 1;
+nodes = (
+"89 709 OFFCURVE",
+"26 702 OFFCURVE",
+"32 674 CURVE SMOOTH",
+"55 573 LINE",
+"71 587 OFFCURVE",
+"87 597 OFFCURVE",
+"95 597 CURVE SMOOTH",
+"109 597 OFFCURVE",
+"126 591 OFFCURVE",
+"126 573 CURVE SMOOTH",
+"126 566 LINE",
+"14 0 LINE",
+"128 0 LINE",
+"181 345 LINE",
+"231 0 LINE",
+"343 0 LINE",
+"239 563 LINE",
+"216 655 OFFCURVE",
+"183 709 OFFCURVE",
+"125 709 CURVE SMOOTH"
+);
+}
+);
+width = 355;
+},
+{
+layerId = "B35BEA5E-DFF6-5CD2-B717-0A1E8CE33DAF";
+paths = (
+{
+closed = 1;
+nodes = (
+"192 709 OFFCURVE",
+"103 722 OFFCURVE",
+"113 695 CURVE SMOOTH",
+"126 661 LINE",
+"160 670 OFFCURVE",
+"199 676 OFFCURVE",
+"233 676 CURVE SMOOTH",
+"303 676 OFFCURVE",
+"366 663 OFFCURVE",
+"387 635 CURVE SMOOTH",
+"433 577 LINE",
+"98 0 LINE",
+"144 0 LINE",
+"455 522 LINE",
+"755 0 LINE",
+"802 0 LINE",
+"448 622 LINE",
+"409 680 OFFCURVE",
+"338 708 OFFCURVE",
+"232 709 CURVE SMOOTH"
+);
+}
+);
+width = 900;
+},
+{
+layerId = "D6697826-99B4-5B5B-B253-313CDE3C0223";
+paths = (
+{
+closed = 1;
+nodes = (
+"202 709 OFFCURVE",
+"111 722 OFFCURVE",
+"123 694 CURVE SMOOTH",
+"144 640 LINE",
+"174 647 OFFCURVE",
+"208 651 OFFCURVE",
+"241 651 CURVE SMOOTH",
+"297 651 OFFCURVE",
+"343 642 OFFCURVE",
+"368 614 CURVE SMOOTH",
+"411 561 LINE",
+"81 0 LINE",
+"176 0 LINE",
+"456 460 LINE",
+"724 0 LINE",
+"816 0 LINE",
+"469 607 LINE",
+"423 680 OFFCURVE",
+"349 708 OFFCURVE",
+"245 709 CURVE SMOOTH"
+);
+}
+);
+width = 897;
+},
+{
+layerId = "EF27201B-0784-5685-8FDE-DDC9654BAD10";
+paths = (
+{
+closed = 1;
+nodes = (
+"243 709 OFFCURVE",
+"91 719 OFFCURVE",
+"112 674 CURVE SMOOTH",
+"159 573 LINE",
+"196 587 OFFCURVE",
+"236 597 OFFCURVE",
+"263 597 CURVE SMOOTH",
+"304 597 OFFCURVE",
+"336 580 OFFCURVE",
+"362 573 CURVE SMOOTH",
+"383 566 LINE",
+"55 0 LINE",
+"286 0 LINE",
+"493 345 LINE",
+"688 0 LINE",
+"915 0 LINE",
+"593 563 LINE",
+"533 655 OFFCURVE",
+"433 709 OFFCURVE",
+"309 709 CURVE SMOOTH"
+);
+}
+);
+width = 967;
+}
+);
+leftKerningGroup = y;
+rightKerningGroup = y;
+unicode = 03BB;
 },
 {
 glyphname = integral;
