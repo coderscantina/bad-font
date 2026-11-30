@@ -325,6 +325,9 @@ footer a { color: var(--accent-ink); }
   opacity: 0; pointer-events: none; transition: opacity 150ms;
 }
 .toast.show { opacity: 1; }
+
+.missing { max-width: 40ch; margin: 20vh auto; padding: 0 20px; color: var(--muted); }
+.missing code { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -553,6 +556,11 @@ footer a { color: var(--accent-ink); }
 
 <script>
 "use strict";
+
+if (!window.BAD_FONTS) {
+  document.body.innerHTML = '<p class="missing">The fonts are not built yet. Run <code>uv run scripts/build.py</code>, then reload this page.</p>';
+  throw new Error("fonts.js is missing");
+}
 
 const FAMILY = "Bad Playground";
 const fonts = window.BAD_FONTS;

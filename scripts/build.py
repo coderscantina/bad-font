@@ -1,10 +1,12 @@
 """Build Bad from the Glyphs sources.
 
     uv run scripts/build.py            # variable fonts + woff2
-    uv run scripts/build.py --static   # also every named instance as static ttf
+    uv run scripts/build.py --static   # also every named instance as hinted static ttf
+    uv run scripts/build.py --check    # also run fontbakery on the variable fonts
 
-Writes to fonts/variable, fonts/webfonts and (with --static) fonts/static, and
-refreshes playground/fonts.js, which embeds the webfonts for the playground page.
+Writes to fonts/variable, fonts/webfonts (full, core and extended woff2 plus bad.css)
+and (with --static) fonts/static, and writes playground/fonts.js, which embeds the
+full webfonts for the playground page and is not committed.
 
 fontmake runs in this process with the cubic to quadratic conversion of
 quadratic.py, which measures the error as a distance between shapes.
@@ -15,15 +17,19 @@ import base64
 import io
 import json
 import shutil
+import subprocess
+import sys
 import tempfile
 from itertools import product
 from pathlib import Path
 
+from fontTools import subset
 from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont, newTable, woff2
 from fontTools.ttLib.tables import ttProgram
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontmake.__main__ import main as fontmake_main
+from ttfautohint import ttfautohint
 
 import quadratic
 
@@ -49,6 +55,22 @@ against a cubic CFF2 build over the design space, 0.7 units keeps the worst and 
 6% fewer points (the o has 32 instead of 40)."""
 
 
+GVAR_TOLERANCE = 1.0
+"""Largest error in font units that gvar may add by dropping deltas the interpolation
+can infer. fontmake uses 0.5; 1 unit is invisible at text sizes and takes about 6%
+off the upright woff2."""
+
+CORE_UNICODES = set(
+    subset.parse_unicodes(
+        "U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+0160-0161,U+0178,U+017D-017E,U+02C6,U+02DA,U+02DC,"
+        "U+2013-2014,U+2018-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122"
+    )
+)
+CORE_FEATURES = ["kern", "ccmp", "mark", "mkmk", "calt", "case", "tnum", "lnum", "locl"]
+"""Latin text characters and layout features of the split core web font. The extended
+one has every other character and all features."""
+
+
 def fontmake(*args: str) -> None:
     quadratic.patch()
     fontmake_main([*args, "-e", str(CONVERSION_ERROR), "--flatten-components", "--verbose", "WARNING"])
@@ -70,6 +92,17 @@ def finish(font: TTFont) -> None:
     if "gasp" not in font:
         font["gasp"] = newTable("gasp")
         font["gasp"].gaspRange = {0xFFFF: 0x000F}
+
+
+def reoptimize_gvar(font: TTFont) -> None:
+    """Drop the deltas the interpolation infers within GVAR_TOLERANCE, where fontmake stops at 0.5."""
+    glyf, gvar = font["glyf"], font["gvar"]
+    for name, variations in gvar.variations.items():
+        coords, controls = glyf._getCoordinatesAndControls(name, font["hmtx"].metrics, None)
+        for variation in variations:
+            variation.calcInferredDeltas(coords, controls.endPts)
+            variation.roundDeltas()
+            variation.optimize(coords, controls.endPts, tolerance=GVAR_TOLERANCE, isComposite=glyf[name].isComposite())
 
 
 def win_metrics(variable_fonts: list[Path]) -> tuple[int, int]:
@@ -149,6 +182,7 @@ def build_variable(name: str, source: Path, out: Path) -> Path:
     tmp = out / f"{name}.tmp.ttf"
     fontmake("-g", str(source), "-o", "variable", "--output-path", str(tmp))
     font = TTFont(tmp)
+    reoptimize_gvar(font)
     add_stat(font, italic=name.endswith("Italic"))
     finish(font)
     tags = ",".join(sorted(a.axisTag for a in font["fvar"].axes))
@@ -158,18 +192,70 @@ def build_variable(name: str, source: Path, out: Path) -> Path:
     return final
 
 
-def to_woff2(ttf: Path, out: Path) -> Path:
+def write_woff2(font: TTFont, path: Path) -> Path:
     """The web font: no glyph names (browsers never read them, the TTF keeps them),
     and the optional hmtx transform on top of the usual glyf and loca ones."""
-    font = TTFont(ttf)
     font["post"].formatType = 3.0
     plain = io.BytesIO()
     font.save(plain)
     plain.seek(0)
-    path = out / ttf.with_suffix(".woff2").name
     with path.open("wb") as f:
         woff2.compress(plain, f, transform_tables={"glyf", "loca", "hmtx"})
     return path
+
+
+def split_webfonts(name: str, ttf: Path, out: Path) -> list[Path]:
+    """The Core (Latin text, all but the width axis) and Extended (every other
+    character, all features) web fonts, so a page only loads what it uses."""
+    parts = []
+    pinned = io.BytesIO()
+    instantiateVariableFont(TTFont(ttf), {"wdth": 100}).save(pinned)
+    for part, features in (("Core", CORE_FEATURES), ("Extended", ["*"])):
+        font = TTFont(pinned)
+        cmap = set(font.getBestCmap())
+        unicodes = cmap & CORE_UNICODES if part == "Core" else cmap - CORE_UNICODES
+        options = subset.Options(layout_features=features, notdef_outline=True, name_IDs=["*"], glyph_names=False)
+        subsetter = subset.Subsetter(options)
+        subsetter.populate(unicodes=unicodes)
+        subsetter.subset(font)
+        tags = ",".join(sorted(a.axisTag for a in font["fvar"].axes))
+        parts.append(write_woff2(font, out / f"{name}-{part}[{tags}].woff2"))
+    return parts
+
+
+def unicode_range(path: Path) -> str:
+    """The font's characters as a CSS unicode-range."""
+    runs: list[list[int]] = []
+    for cp in sorted(TTFont(path).getBestCmap()):
+        if runs and cp == runs[-1][1] + 1:
+            runs[-1][1] = cp
+        else:
+            runs.append([cp, cp])
+    return ", ".join(f"U+{a:04X}" if a == b else f"U+{a:04X}-{b:04X}" for a, b in runs)
+
+
+def font_face(family: str, path: Path, italic: bool, descriptor: str) -> str:
+    return (
+        f'@font-face {{\n  font-family: "{family}";\n  src: url("{path.name}") format("woff2");\n'
+        f"  font-weight: 100 900;\n  {descriptor};\n  font-style: {'italic' if italic else 'normal'};\n  font-display: swap;\n}}\n"
+    )
+
+
+def write_css(webfonts: dict[Path, list[Path]], out: Path) -> None:
+    """bad.css: "Bad" loads the split files by unicode-range, "Bad Variable" the full
+    files with the width axis and every feature."""
+    rules = []
+    for full, parts in webfonts.items():
+        italic = "Italic" in full.name
+        rules += [font_face("Bad", part, italic, f"unicode-range: {unicode_range(part)}") for part in parts]
+        rules.append(font_face("Bad Variable", full, italic, "font-stretch: 50% 150%"))
+    (out / "bad.css").write_text("/* Generated by scripts/build.py. Do not edit. */\n" + "\n".join(rules))
+
+
+def check(fonts: list[Path]) -> int:
+    """Runs fontbakery's universal profile, which exits 1 on FAIL."""
+    command = [sys.executable, "-m", "fontbakery", "check-universal", "--skip-network", "-l", "WARN", "--succinct"]
+    return subprocess.run([*command, *map(str, fonts)]).returncode
 
 
 def playground_entry(ttf: Path, web: Path) -> dict:
@@ -219,6 +305,7 @@ def write_playground_data(entries: list[dict]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--static", action="store_true", help="also build static instances")
+    parser.add_argument("--check", action="store_true", help="run fontbakery on the variable fonts, exit 1 on FAIL")
     args = parser.parse_args()
 
     dirs = {d: FONTS / d for d in ("variable", "webfonts")}
@@ -233,27 +320,37 @@ def main() -> None:
     print(f"winAscent {win[0]}, winDescent {win[1]}")
 
     entries = []
+    webfonts: dict[Path, list[Path]] = {}
     for name, source in SOURCES.items():
         ttf = variable[name]
         font = TTFont(ttf)
         set_line_metrics(font, win)
         font.save(ttf)
-        entries.append(playground_entry(ttf, to_woff2(ttf, dirs["webfonts"])))
+        full = write_woff2(TTFont(ttf), dirs["webfonts"] / ttf.with_suffix(".woff2").name)
+        webfonts[full] = split_webfonts(name, ttf, dirs["webfonts"])
+        entries.append(playground_entry(ttf, full))
         print(f"built {ttf.relative_to(ROOT)}")
         if args.static:
             with tempfile.TemporaryDirectory() as tmp:
                 fontmake("-g", str(source), "-o", "ttf", "-i", "--overlaps-backend", "pathops", "--output-dir", tmp)
                 for f in Path(tmp).glob("*.ttf"):
-                    static = TTFont(f)
+                    hinted = f.with_suffix(".hinted.ttf")
+                    ttfautohint(in_file=str(f), out_file=str(hinted))
+                    static = TTFont(hinted)
                     finish(static)
                     set_line_metrics(static, win)
                     add_static_stat(static)
                     static.save(dirs["static"] / f.name)
 
+    write_css(webfonts, dirs["webfonts"])
     write_playground_data(entries)
 
+    for path in sorted(dirs["webfonts"].glob("*.woff2")):
+        print(f"{path.stat().st_size:>8,}  {path.relative_to(ROOT)}")
     if args.static:
-        print(f"built {len(list(dirs['static'].glob('*.ttf')))} static fonts in fonts/static")
+        print(f"built {len(list(dirs['static'].glob('*.ttf')))} hinted static fonts in fonts/static")
+    if args.check:
+        sys.exit(check(list(variable.values())))
 
 
 if __name__ == "__main__":

@@ -5,8 +5,10 @@ description = "Build tooling for the Bad typeface"
 requires-python = "==3.12.*"
 dependencies = [
     "brotli>=1.1",
+    "fontbakery>=1.1.0",
     "fontmake>=3.10",
     "skia-pathops>=0.8",
+    "ttfautohint-py>=0.6.1",
 ]
 
 [tool.uv]
