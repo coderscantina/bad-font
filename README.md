@@ -26,9 +26,18 @@ Upright and italic are separate variable fonts, linked through the STAT table. L
 - `sources/Bad.glyphs`, `sources/Bad-Italic.glyphs`: the Glyphs sources, upright and italic
 - `docs/design.md`: design rules settled in rating rounds
 - `fonts/variable/`: variable TTFs, named by their axes
-- `fonts/webfonts/`: the same fonts as woff2, without glyph names
-- `fonts/static/`: one TTF per named instance (display size), built on demand and not committed
-- `playground/index.html`: the specimen page. Alphabets, weights, widths, optical size, running text, every OpenType feature off and on, then the type tester, styles, waterfall, glyph inspector (whose Anchors view draws the outline and its points at the current axes) and CSS usage. Open it straight from disk; `fonts.js` next to it is written by the build. The Anchors view loads fontkit from jsDelivr, so it needs a connection
+- `fonts/webfonts/`: the same fonts as woff2, without glyph names, plus `bad.css` (see Web fonts)
+- `fonts/static/`: one TTF per named instance (display size), autohinted with ttfautohint, built on demand and not committed. The variable fonts stay unhinted
+- `playground/index.html`: the specimen page. Alphabets, weights, widths, optical size, running text, every OpenType feature off and on, then the type tester, styles, waterfall, glyph inspector (whose Anchors view draws the outline and its points at the current axes) and CSS usage. Open it straight from disk after a build: `fonts.js` next to it embeds the full woff2 files, is written by `scripts/build.py` and is not committed. Without it the page says so The Anchors view loads fontkit from jsDelivr, so it needs a connection
+
+## Web fonts
+
+`fonts/webfonts/bad.css` declares two families. Both are variable in weight (100 to 900) and optical size, with `font-display: swap`.
+
+- `Bad` loads the split files by `unicode-range`: `Bad-Core[opsz,wght].woff2` (Latin text, about 52k upright) and `Bad-Extended[opsz,wght].woff2` (every other character, about 35k). Width is pinned to 100, so there is no `font-stretch`
+- `Bad Variable` is the full file with the width axis (`font-stretch: 50% 150%`), about 190k
+
+OpenType features like `smcp`, `onum` and `frac` only fully work in the full file. Core keeps just `kern`, `ccmp`, `mark`, `mkmk`, `calt`, `case`, `tnum`, `lnum` and `locl`, and Extended only holds the glyphs for its own characters, so a feature cannot reach across the two files. Use `Bad Variable` for pages that want those or the widths.
 
 ## Working on the sources
 
@@ -38,14 +47,15 @@ Draw in the source masters only: the normal-width display masters Thin, Regular 
 uv run scripts/generate_glyphs.py sources/Bad.glyphs sources/Bad-Italic.glyphs
 uv run scripts/derive_masters.py --replace sources/Bad.glyphs sources/Bad-Italic.glyphs
 uv run scripts/build.py            # variable fonts + woff2 + playground data
-uv run scripts/build.py --static   # also the static instances
+uv run scripts/build.py --static   # also the hinted static instances
+uv run scripts/build.py --check    # also run fontbakery on the variable fonts (exit 1 on FAIL)
 ```
 
 Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font tools on first run.
 
 - `generate_glyphs.py` builds glyphs from Bad's own parts: tabular and old-style figures, small caps, superiors and inferiors, fractions, case forms, ± ¬ ¤ µ ª º ′ ″ † ‡, arrows, math signs, ✓ ✗, geometric shapes, and Mac key and UI symbols (⌘ ⌥ ⇧ ⇪ ⌃ ⌄ ⎋ ⏎ ↩ ⌫ ⌦ ⇥ ⇤ ⏏ ⇞ ⇟ ↖ ↗ ↘ ↙ ⏻ ☰ ⋯ ★ ☆). It also writes the features that use them. Change a figure and run it again, and the derived glyphs follow
 - `derive_masters.py` makes the width masters (50 and 150; the widths between interpolate) and a text-size twin for every display master, where small caps and old-style figures grow with the lowercase. Vertical stems and overall width hit set targets, condensed rounds get a little more curve tension, and dense glyphs (%, ‰, @, ©, ®, Œ, œ) condense less to keep their counters open
-- `build.py` converts the cubic outlines to TrueType quadratics with `quadratic.py`. It measures the error as the distance between the two shapes instead of cu2qu's same-parameter check, so it needs fewer points: at 0.7 units the worst and 99th percentile deviation from the drawing stay below cu2qu's at 1 unit, with about 6% fewer points (the o has 32 instead of 40)
+- `build.py` lets `gvar` drop deltas that are off by up to 1 unit (fontmake keeps 0.5), builds the web fonts and `bad.css`, and hints the statics. It converts the cubic outlines to TrueType quadratics with `quadratic.py`. It measures the error as the distance between the two shapes instead of cu2qu's same-parameter check, so it needs fewer points: at 0.7 units the worst and 99th percentile deviation from the drawing stay below cu2qu's at 1 unit, with about 6% fewer points (the o has 32 instead of 40)
 
 The generated masters are a starting point. Edit them in Glyphs like any other master, but know that `--replace` throws those edits away.
 
