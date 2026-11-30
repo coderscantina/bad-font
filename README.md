@@ -31,7 +31,8 @@ Upright and italic are separate variable fonts, linked through the STAT table. L
 - `fonts/variable/`: variable TTFs, named by their axes
 - `fonts/webfonts/`: the same fonts as woff2, without glyph names, plus `bad.css` (see Web fonts)
 - `fonts/static/`: one TTF per named instance (display size), autohinted with ttfautohint, built on demand and not committed. The variable fonts stay unhinted
-- `playground/index.html`: the specimen page. Alphabets, weights, widths, optical size, running text, every OpenType feature off and on, then the type tester, styles, waterfall, glyph inspector (whose Anchors view draws the outline and its points at the current axes) and CSS usage. Open it straight from disk after a build: `fonts.js` next to it embeds the full woff2 files, is written by `scripts/build.py` and is not committed. Without it the page says so The Anchors view loads fontkit from jsDelivr, so it needs a connection
+- `site/index.html`: the public specimen page at [coderscantina.com/bad-font](https://www.coderscantina.com/bad-font/), see Specimen site
+- `playground/index.html`: the working specimen for drawing and review. Alphabets, weights, widths, optical size, running text, every OpenType feature off and on, then the type tester, styles, waterfall, glyph inspector (whose Anchors view draws the outline and its points at the current axes) and CSS usage. Open it straight from disk after a build: `fonts.js` next to it embeds the full woff2 files, is written by `scripts/build.py` and is not committed. Without it the page says so The Anchors view loads fontkit from jsDelivr, so it needs a connection
 
 ## Web fonts
 
@@ -61,6 +62,35 @@ Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the font too
 - `build.py` lets `gvar` drop deltas that are off by up to 1 unit (fontmake keeps 0.5), builds the web fonts and `bad.css`, and hints the statics. It converts the cubic outlines to TrueType quadratics with `quadratic.py`. It measures the error as the distance between the two shapes instead of cu2qu's same-parameter check, so it needs fewer points: at 0.7 units the worst and 99th percentile deviation from the drawing stay below cu2qu's at 1 unit, with about 6% fewer points (the o has 32 instead of 40)
 
 The generated masters are a starting point. Edit them in Glyphs like any other master, but know that `--replace` throws those edits away.
+
+## Releases
+
+A release is one zip on GitHub, laid out like Inter's:
+
+- `BadVariable.ttf`, `BadVariable-Italic.ttf`: the variable fonts
+- `Bad.ttc`: the 144 hinted static styles in one collection
+- `web/`: the woff2 files and `bad.css` from `fonts/webfonts`
+- `extras/ttf`, `extras/otf`, `extras/woff-hinted`: the static styles as hinted TTF, CFF and hinted woff2
+- `help.txt` (from `scripts/help.txt`) and `LICENSE.txt`
+
+To release, set the version in both Glyphs sources (Font Info, Version), rebuild and commit, then push a tag that matches it, `v14.000` for version 14.000. `.github/workflows/release.yml` builds every format, fails on a fontbakery FAIL, runs `scripts/package.py` and publishes `Bad-<version>.zip`. A tag that doesn't match the font version fails the run. To build the zip locally:
+
+```sh
+uv run scripts/build.py --static
+uv run scripts/package.py          # dist/Bad-<version>.zip
+```
+
+## Specimen site
+
+`site/index.html` is the public specimen. `scripts/site.py` assembles it in `dist/site` with the web fonts, a favicon drawn from the font and `data.js` (version, download link, character set). Preview it from `dist/` with any static server, since browsers don't load fonts from `file://`:
+
+```sh
+uv run scripts/site.py
+python3 -m http.server -d dist 8741   # http://localhost:8741/site/
+scripts/deploy_site.sh                # needs the coderscantina AWS profile
+```
+
+`deploy_site.sh` syncs `dist/site` to the `bad-font/` prefix of the `coderscantina-website` bucket and invalidates `/bad-font*` on the website's CloudFront distribution, which serves S3 first and falls back to the Nuxt app. Its download buttons point at the GitHub release of the font version, so cut the release before deploying a new version.
 
 ## License
 
