@@ -1,0 +1,38 @@
+# Push a tag that matches the font version (v14.000 for "Version 14.000") to
+# build every format, check it with fontbakery and publish Bad-<version>.zip.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Build fonts and run fontbakery
+        run: uv run scripts/build.py --static --check
+
+      - name: Package
+        run: uv run scripts/package.py
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="dist/Bad-${GITHUB_REF_NAME#v}.zip"
+          if [ ! -f "$zip" ]; then
+            echo "::error::$GITHUB_REF_NAME does not match the font version, built: $(ls dist/*.zip)"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" "$zip" --title "Bad ${GITHUB_REF_NAME#v}" --generate-notes

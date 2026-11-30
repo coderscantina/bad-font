@@ -95,6 +95,8 @@ def finish(font: TTFont) -> None:
         if table.isUnicode():
             table.cmap.setdefault(0xA0, space)
     font["name"].removeNames(platformID=1)
+    if "glyf" not in font:
+        return
     # Smart dropout control, so unhinted outlines don't lose thin parts at small sizes.
     if "prep" not in font:
         font["prep"] = newTable("prep")

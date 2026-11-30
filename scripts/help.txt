@@ -1,0 +1,143 @@
+Installing and using the Bad fonts
+
+Contents:
+  1.   Installing font files
+  1.1. Installing on Apple macOS
+  1.2. Installing on Microsoft Windows
+  1.3. Installing on Linux
+  2.   Using Bad in web content
+  3.   Hinted TrueType fonts
+  4.   Extras
+  5.   License
+
+File index:
+  BadVariable*.ttf    Variable fonts, upright and italic, every axis
+  Bad.ttc             Every static style in one collection
+  web/                Web fonts and CSS
+  extras/             Alternative formats (see "Extras")
+
+---------------------------------------------------------------------
+
+1. Installing font files
+
+  Bad comes in two flavors: variable and static.
+
+  The variable fonts (BadVariable.ttf and BadVariable-Italic.ttf)
+  hold every weight from Thin 100 to Black 900, every width from
+  UltraCondensed 50 to ExtraExpanded 150, and the optical size from
+  Text 14 to Display 32. Apps show the 72 named styles per file in
+  their font menus. Use them unless an app can't handle variable
+  fonts.
+
+  The static fonts (Bad.ttc) hold the same 144 named styles as
+  separate, hinted fonts, at display optical size. Use them for apps
+  without variable font support, and for crisp text on Windows.
+
+  Install one flavor, not both. They share the family name "Bad",
+  and apps get confused when two fonts claim the same style.
+
+
+1.1. Installing on Apple macOS
+
+  1. Open the "Font Book" application
+  2. In the main menu, select "File" > "Add Fonts..."
+  3. Select "BadVariable.ttf" and "BadVariable-Italic.ttf"
+  4. Press the "Open" button
+
+  Or copy the files into ~/Library/Fonts/
+
+
+1.2. Installing on Microsoft Windows
+
+  1. Open the zip file you downloaded
+  2. Select "BadVariable.ttf" and "BadVariable-Italic.ttf"
+  3. Right-click the selected files, choose "Install for all users"
+
+  Remove an earlier installation of Bad first. Some apps only see
+  fonts installed for all users.
+
+
+1.3. Installing on Linux
+
+  1. mkdir -p ~/.local/share/fonts
+  2. cp BadVariable*.ttf ~/.local/share/fonts/
+  3. fc-cache -f
+
+  You may have to restart running apps.
+
+---------------------------------------------------------------------
+
+2. Using Bad in web content
+
+  1. Copy the woff2 files and bad.css from the "web" directory to
+     your web server
+
+  2. Add the CSS to your HTML <head>:
+
+       <link rel="stylesheet" href="/fonts/bad.css">
+
+  3. Use one of the two families bad.css declares:
+
+       :root { font-family: "Bad", system-ui, sans-serif; }
+
+     "Bad" loads two small files by unicode-range: Core for Latin
+     text (about 45 KB) and Extended for every other character. Both
+     are variable in weight and optical size, at normal width.
+
+       :root { font-family: "Bad Variable", system-ui, sans-serif; }
+
+     "Bad Variable" is one full file per style (about 200 KB) with
+     the width axis (font-stretch: 50% to 150%) and every OpenType
+     feature. Pick it for small caps, old-style figures, fractions,
+     the stylistic sets or condensed and expanded widths.
+
+  4. Serve the woff2 files with these headers:
+
+       Content-Type: font/woff2
+       Cache-Control: max-age=31536000
+
+     Don't compress them again, woff2 is already compressed.
+
+  Browsers pick the optical size from the font size on their own
+  (font-optical-sizing: auto), so small text gets the Text design.
+
+---------------------------------------------------------------------
+
+3. Hinted TrueType fonts
+
+  The static fonts in Bad.ttc and extras/ttf carry TrueType hints
+  made with ttfautohint. Windows uses them to sharpen text on low
+  resolution screens.
+
+  The variable fonts and the web fonts are not hinted, which keeps
+  them small. Hinted web fonts are in extras/woff-hinted.
+
+---------------------------------------------------------------------
+
+4. Extras
+
+  ttf/          Static fonts with TrueType hints, one file per style
+  otf/          Static fonts in CFF format, one file per style
+  woff-hinted/  Static web fonts with TrueType hints
+
+---------------------------------------------------------------------
+
+5. License
+
+  Bad is free to use, including for commercial work. It is released
+  under the SIL Open Font License 1.1, in LICENSE.txt next to this
+  file.
+
+    Permissions            Limitations         Conditions
+    - Private use          - No liability      - License and copyright
+    - Commercial use       - No warranty       - Same license
+    - Modification
+    - Distribution
+
+  You can't sell the fonts on their own, and a modified version has
+  to stay under the same license.
+
+---------------------------------------------------------------------
+
+Specimen: https://www.coderscantina.com/bad-font/
+Source:   https://github.com/coderscantina/bad-font

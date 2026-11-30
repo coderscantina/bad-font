@@ -5,3 +5,4 @@ master_ufo/
 instance_ufo/
 __pycache__/
 playground/fonts.js
+dist/
