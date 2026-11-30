@@ -641,8 +641,13 @@ ARROW_LIGATURES = [
 """-> --> --->, => ==> ===>, <- <-- <---, <-> <--> <--->, as calt ligatures."""
 
 
+ARROW_CODES = {"hyphen": "h", "equal": "e", "less": "l", "greater": "g"}
+
+
 def ligature_name(parts: list[str]) -> str:
-    return "_".join(parts) + ".liga"
+    """arrow_hhg.liga for --> and so on: spelled out, the longest names passed the
+    31 characters PostScript allows."""
+    return "arrow_" + "".join(ARROW_CODES[p] for p in parts) + ".liga"
 
 
 def arrow_ligature(ctx: Ctx, parts: list[str]) -> Drawing:
@@ -788,6 +793,10 @@ def check(ctx: Ctx, cross: bool) -> Drawing:
 
 # UI and Mac key symbols -----------------------------------------------------
 
+SEAM = 1
+"""How far a straight stroke runs into the curve it joins, so the two never share
+an edge (some rasterizers draw a hairline along a shared edge)."""
+
 ICON_SIDE = 70
 ICON_STROKE_MAX = CAP * 0.2
 """Heaviest symbol stroke. Below it the stroke follows the weight; shapes that would
@@ -819,10 +828,11 @@ def command(ctx: Ctx) -> Drawing:
     t = min(t, 1.1 * r)
     a, cx, cy = 2 * r, size / 2, CAP / 2
     c = a / 2 + r
+    e = c + SEAM  # into the loops, so no edge is drawn twice
     out = []
     for d in (-a / 2, a / 2):
-        out.append(stroke([(cx - c, cy + d), (cx + c, cy + d)], t))
-        out.append(stroke([(cx + d, cy - c), (cx + d, cy + c)], t))
+        out.append(stroke([(cx - e, cy + d), (cx + e, cy + d)], t))
+        out.append(stroke([(cx + d, cy - e), (cx + d, cy + e)], t))
     for sx in (-1, 1):
         for sy in (-1, 1):
             inward = math.degrees(math.atan2(-sy, -sx))
@@ -900,7 +910,7 @@ def return_key(ctx: Ctx, hooked: bool) -> Drawing:
         top = CAP * 0.86
         r = (top - low) / 2
         x = w - r - t / 2
-        out = [stroke([(w * 0.4, top), (x, top)], t), arc(x, (top + low) / 2, r, -90, 90, t), stroke([tip, (x, low)], t)]
+        out = [stroke([(w * 0.4, top), (x + SEAM, top)], t), arc(x, (top + low) / 2, r, -90, 90, t), stroke([tip, (x + SEAM, low)], t)]
     else:
         out = [stroke([tip, (w - t / 2, low), (w - t / 2, CAP)], t)]
     return icon(w, out + [arrow_head_at(tip, 180, head, t)])
@@ -987,6 +997,30 @@ def star(ctx: Ctx, filled: bool) -> Drawing:
         for rad in [r if i % 2 == 0 else r * 0.45]
     ]
     return icon(2 * r, [polygon(points)] if filled else hollow(points, icon_stroke(ctx, CAP * 0.09)))
+
+
+# Math sign widths ---------------------------------------------------------------
+
+MATH_WIDTH_GLYPHS = ("minus", "equal", "notequal", "multiply", "divide", "less", "greater")
+"""Drawn math signs set to the advance of the plus, so they line up in tables.
+The generated ones (± ¬ ≈ ≤ ≥) take their width from these."""
+
+
+def equal_math_widths(ctx: Ctx) -> None:
+    width = ctx.width("plus")
+    for name in MATH_WIDTH_GLYPHS:
+        if not ctx.font.glyphs[name]:
+            continue
+        layer = master_layer(ctx.font.glyphs[name], ctx.master.id)
+        dx = round((width - layer.width) / 2)
+        for path in layer.paths:
+            for node in path.nodes:
+                node.position = Point(node.position.x + dx, node.position.y)
+        for component in layer.components:
+            component.transform = (*component.transform[:4], component.transform[4] + dx, component.transform[5])
+        for anchor in layer.anchors:
+            anchor.position = Point(anchor.position.x + dx, anchor.position.y)
+        layer.width = width
 
 
 # Accents and combining marks ---------------------------------------------------
@@ -1291,8 +1325,9 @@ def litre(ctx: Ctx) -> Drawing:
     loop_bottom = ASCENDER - 2 * ry
     fx = xs - V / 2 + rf
     return Drawing(fx + rf * 0.5 + 50, [
-        ring_arc(xs, ASCENDER - ry, rx, ry, 0, 360, V, H),
-        rect(xs - V / 2, rf, xs + V / 2, loop_bottom + H),
+        ellipse(xs, ASCENDER - ry, rx, ry),
+        ellipse(xs, ASCENDER - ry, rx - V, ry - H, filled=False),
+        rect(xs - V / 2, rf - SEAM, xs + V / 2, loop_bottom + H / 2),
         ring_arc(fx, rf, rf, rf, 180, 300, V, H),
     ])
 
@@ -1857,6 +1892,7 @@ def main() -> None:
         make_ctx = lambda m: Ctx(font, m, model, stems, hstems)
         for m in normal:
             add_anchors(make_ctx(m))
+            equal_math_widths(make_ctx(m))
         # In three passes: small caps need the capitals drawn first, and ĸ the small caps.
         passes = [keep(SPECS), lambda: small_cap_specs(font), keep(LATE_SPECS)]
         generated: list[GSGlyph] = []
